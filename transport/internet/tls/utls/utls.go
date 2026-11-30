@@ -3,6 +3,8 @@ package utls
 import (
 	"context"
 	systls "crypto/tls"
+	"slices"
+	"strconv"
 	"sync/atomic"
 
 	utls "github.com/refraction-networking/utls"
@@ -75,17 +77,52 @@ func (e *Engine) Client(conn net.Conn, opts ...security.Option) (security.Conn, 
 	// ALPN is necessary for protocols like websocket to work. The uTLS setting may be overwritten on call into
 	// BuildHandshakeState, so we need to check the original tls settings.
 	if tlsConfig.NextProtos != nil {
-		for n, v := range utlsClientConn.Extensions {
-			if aplnExtension, ok := v.(*utls.ALPNExtension); ok {
-				if e.config.ForceAlpn == ForcedALPN_TRANSPORT_PREFERENCE_TAKE_PRIORITY {
-					aplnExtension.AlpnProtocols = tlsConfig.NextProtos
-					break
+		switch e.config.ForceAlpn {
+		case ForcedALPN_NO_ALPN:
+			utlsClientConn.Extensions = slices.DeleteFunc(utlsClientConn.Extensions, func(ext utls.TLSExtension) bool {
+				switch ext.(type) {
+				case *utls.ALPNExtension:
+					return true
+				default:
+					return false
 				}
-				if e.config.ForceAlpn == ForcedALPN_NO_ALPN {
-					utlsClientConn.Extensions = append(utlsClientConn.Extensions[:n], utlsClientConn.Extensions[n+1:]...)
+			})
+		case ForcedALPN_TRANSPORT_PREFERENCE_TAKE_PRIORITY:
+			for _, ext := range utlsClientConn.Extensions {
+				if ext, ok := ext.(*utls.ALPNExtension); ok {
+					ext.AlpnProtocols = tlsConfig.NextProtos
 					break
 				}
 			}
+		}
+	}
+
+	switch preset.Client {
+	case "Chrome", "Edge": // utls.helloChrome, utls.helloEdge
+		if version, err := strconv.Atoi(preset.Version); err == nil && version >= 122 {
+			var alpn []string
+			for _, ext := range utlsClientConn.Extensions {
+				if ext, ok := ext.(*utls.ALPNExtension); ok {
+					alpn = ext.AlpnProtocols
+					break
+				}
+			}
+			utlsClientConn.Extensions = slices.DeleteFunc(utlsClientConn.Extensions, func(ext utls.TLSExtension) bool {
+				switch ext := ext.(type) {
+				case *utls.ApplicationSettingsExtension:
+					ext.SupportedProtocols = slices.DeleteFunc(ext.SupportedProtocols, func(v string) bool {
+						return !slices.Contains(alpn, v)
+					})
+					return len(ext.SupportedProtocols) == 0
+				case *utls.ApplicationSettingsExtensionNew:
+					ext.SupportedProtocols = slices.DeleteFunc(ext.SupportedProtocols, func(v string) bool {
+						return !slices.Contains(alpn, v)
+					})
+					return len(ext.SupportedProtocols) == 0
+				default:
+					return false
+				}
+			})
 		}
 	}
 

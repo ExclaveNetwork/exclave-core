@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -123,6 +124,9 @@ func uclient(ctx context.Context, conn net.Conn, dest net.Destination, config *C
 			}
 			hello.Raw = raw
 		}
+		if err := uConn.BuildHandshakeState(); err != nil {
+			return nil, newError("REALITY: unable to build client hello")
+		}
 	} else if config.DisableX25519Mlkem768 {
 		for _, extension := range uConn.Extensions {
 			if ext, ok := extension.(*utls.SupportedCurvesExtension); ok {
@@ -144,6 +148,38 @@ func uclient(ctx context.Context, conn net.Conn, dest net.Destination, config *C
 		}
 		if err := uConn.BuildHandshakeState(); err != nil {
 			return nil, newError("REALITY: unable to build client hello")
+		}
+	}
+	switch fingerprint.Client {
+	case "Chrome", "Edge": // utls.helloChrome, utls.helloEdge
+		// not used, for defensive programming only
+		if version, err := strconv.Atoi(fingerprint.Version); err == nil && version >= 122 {
+			var alpn []string
+			for _, ext := range uConn.Extensions {
+				if ext, ok := ext.(*utls.ALPNExtension); ok {
+					alpn = ext.AlpnProtocols
+					break
+				}
+			}
+			uConn.Extensions = slices.DeleteFunc(uConn.Extensions, func(ext utls.TLSExtension) bool {
+				switch ext := ext.(type) {
+				case *utls.ApplicationSettingsExtension:
+					ext.SupportedProtocols = slices.DeleteFunc(ext.SupportedProtocols, func(v string) bool {
+						return !slices.Contains(alpn, v)
+					})
+					return len(ext.SupportedProtocols) == 0
+				case *utls.ApplicationSettingsExtensionNew:
+					ext.SupportedProtocols = slices.DeleteFunc(ext.SupportedProtocols, func(v string) bool {
+						return !slices.Contains(alpn, v)
+					})
+					return len(ext.SupportedProtocols) == 0
+				default:
+					return false
+				}
+			})
+			if err := uConn.BuildHandshakeState(); err != nil {
+				return nil, newError("REALITY: unable to build client hello")
+			}
 		}
 	}
 	hello := uConn.HandshakeState.Hello
