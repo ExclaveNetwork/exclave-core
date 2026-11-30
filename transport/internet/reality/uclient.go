@@ -153,7 +153,13 @@ func uclient(ctx context.Context, conn net.Conn, dest net.Destination, config *C
 	switch fingerprint.Client {
 	case "Chrome", "Edge": // utls.helloChrome, utls.helloEdge
 		// not used, for defensive programming only
-		if version, err := strconv.Atoi(fingerprint.Version); err == nil && version >= 122 {
+		versionString := fingerprint.Version
+		if index := strings.IndexFunc(versionString, func(r rune) bool {
+			return r < '0' || r > '9'
+		}); index >= 0 {
+			versionString = versionString[:index]
+		}
+		if version, err := strconv.Atoi(versionString); err == nil && version >= 122 {
 			var alpn []string
 			for _, ext := range uConn.Extensions {
 				if ext, ok := ext.(*utls.ALPNExtension); ok {

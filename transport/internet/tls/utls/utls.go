@@ -5,6 +5,7 @@ import (
 	systls "crypto/tls"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 
 	utls "github.com/refraction-networking/utls"
@@ -99,7 +100,13 @@ func (e *Engine) Client(conn net.Conn, opts ...security.Option) (security.Conn, 
 
 	switch preset.Client {
 	case "Chrome", "Edge": // utls.helloChrome, utls.helloEdge
-		if version, err := strconv.Atoi(preset.Version); err == nil && version >= 122 {
+		versionString := preset.Version
+		if index := strings.IndexFunc(versionString, func(r rune) bool {
+			return r < '0' || r > '9'
+		}); index >= 0 {
+			versionString = versionString[:index]
+		}
+		if version, err := strconv.Atoi(versionString); err == nil && version >= 122 {
 			var alpn []string
 			for _, ext := range utlsClientConn.Extensions {
 				if ext, ok := ext.(*utls.ALPNExtension); ok {
