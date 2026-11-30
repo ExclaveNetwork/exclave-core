@@ -481,15 +481,9 @@ func (c *XHTTPDownloadConfig) Build() (*splithttp.DownloadConfig, error) {
 			tlsSettings = &tlscfg.TLSConfig{}
 		}
 		if tlsSettings.Fingerprint != "" {
-			imitate := strings.ToLower(tlsSettings.Fingerprint)
-			imitate = strings.TrimPrefix(imitate, "hello")
-			switch imitate {
-			case "chrome", "firefox", "safari", "ios", "edge", "360", "qq":
-				imitate += "_auto"
-			}
 			utlsSettings := &tlscfg.UTLSConfig{
 				TLSConfig: tlsSettings,
-				Imitate:   imitate,
+				Imitate:   tlsSettings.Fingerprint,
 			}
 			us, err := utlsSettings.Build()
 			if err != nil {
@@ -756,15 +750,9 @@ func (c *StreamConfig) Build() (*internet.StreamConfig, error) {
 			tlsSettings = &tlscfg.TLSConfig{}
 		}
 		if tlsSettings.Fingerprint != "" {
-			imitate := strings.ToLower(tlsSettings.Fingerprint)
-			imitate = strings.TrimPrefix(imitate, "hello")
-			switch imitate {
-			case "chrome", "firefox", "safari", "ios", "edge", "360", "qq":
-				imitate += "_auto"
-			}
 			utlsSettings := &tlscfg.UTLSConfig{
 				TLSConfig: tlsSettings,
-				Imitate:   imitate,
+				Imitate:   tlsSettings.Fingerprint,
 			}
 			us, err := utlsSettings.Build()
 			if err != nil {

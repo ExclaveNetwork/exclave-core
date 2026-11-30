@@ -102,8 +102,8 @@ func uclient(ctx context.Context, conn net.Conn, dest net.Destination, config *C
 		utlsConfig.ServerName = dest.Address.String()
 	}
 	uConn.serverName = utlsConfig.ServerName
-	fingerprint := getFingerprint(config.Fingerprint)
-	if fingerprint == nil {
+	fingerprint, ok := fingerprints[config.Fingerprint]
+	if !ok {
 		return nil, newError("REALITY: failed to get fingerprint").AtError()
 	}
 	uConn.UConn = utls.UClient(conn, utlsConfig, *fingerprint)

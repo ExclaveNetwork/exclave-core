@@ -26,10 +26,7 @@ func (c *UTLSConfig) Build() (proto.Message, error) {
 		}
 		config.TlsConfig = tlsConfig.(*tls.Config)
 	}
-	imitate := c.Imitate
-	if len(c.Imitate) > 0 {
-		config.Imitate = imitate
-	}
+	config.Imitate = c.Imitate
 	config.NoSNI = c.NoSNI
 	switch strings.ToLower(c.ForceALPN) {
 	case "transportpreferencetakepriority", "transport_preference_take_priority":

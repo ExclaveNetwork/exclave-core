@@ -484,7 +484,7 @@ func TestVlessXtlsVisionReality(t *testing.T) {
 						SecurityType: serial.GetMessageType(&reality.Config{}),
 						SecuritySettings: []*anypb.Any{
 							serial.ToTypedMessage(&reality.Config{
-								Fingerprint: "chrome",
+								Fingerprint: "chrome_auto",
 								ServerName:  "example.com",
 								PublicKey:   publicKey,
 								ShortId:     shortIds[0],

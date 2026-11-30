@@ -2,7 +2,6 @@ package v4
 
 import (
 	"encoding/base64"
-	"strings"
 
 	"github.com/golang/protobuf/proto"
 
@@ -152,15 +151,9 @@ func (c *TLSMirrorConfig) Build() (proto.Message, error) {
 		}
 		if c.EmbeddedTrafficGenerator.TLSSettings != nil {
 			if c.EmbeddedTrafficGenerator.TLSSettings.Fingerprint != "" {
-				imitate := strings.ToLower(c.EmbeddedTrafficGenerator.TLSSettings.Fingerprint)
-				imitate = strings.TrimPrefix(imitate, "hello")
-				switch imitate {
-				case "chrome", "firefox", "safari", "ios", "edge", "360", "qq":
-					imitate += "_auto"
-				}
 				utlsConfig := &tlscfg.UTLSConfig{
 					TLSConfig: c.EmbeddedTrafficGenerator.TLSSettings,
-					Imitate:   imitate,
+					Imitate:   c.EmbeddedTrafficGenerator.TLSSettings.Fingerprint,
 				}
 				utlsSettings, err := utlsConfig.Build()
 				if err != nil {
