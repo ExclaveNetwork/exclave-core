@@ -178,6 +178,34 @@ func readVarint(reader io.Reader) (uint64, int, error) {
 	return value, length, nil
 }
 
+func composeCapsule(data []byte) *buf.Buffer {
+	capsuleLength := uint64(1 + len(data))
+	capsule := buf.NewWithSize(int32(1 + varintLen(capsuleLength) + 1 + len(data)))
+	// Capsule Type
+	capsule.WriteByte(0x00)
+	// Capsule Length
+	switch varintLen(capsuleLength) {
+	case 1:
+		capsule.WriteByte(byte(capsuleLength))
+	case 2:
+		var v [2]byte
+		binary.BigEndian.PutUint16(v[:], uint16(capsuleLength)|0x4000)
+		capsule.Write(v[:])
+	case 4:
+		var v [4]byte
+		binary.BigEndian.PutUint32(v[:], uint32(capsuleLength)|0x80000000)
+		capsule.Write(v[:])
+	default:
+		var v [8]byte
+		binary.BigEndian.PutUint64(v[:], capsuleLength|0xc000000000000000)
+		capsule.Write(v[:])
+	}
+	// Capsule Value
+	capsule.WriteByte(0x00) // Context ID
+	capsule.Write(data)     // UDP Proxying Payload
+	return capsule
+}
+
 func (w *uotReaderWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 	defer buf.ReleaseMulti(mb)
 	for _, b := range mb {
@@ -212,32 +240,9 @@ func (w *uotReaderWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 				conn = newConn
 			}
 		}
-		capsuleLength := uint64(1 + b.Len())
-		payload := buf.NewWithSize(1 + int32(varintLen(capsuleLength)) + 1 + b.Len())
-		// Capsule Type
-		payload.WriteByte(0x00)
-		// Capsule Length
-		switch varintLen(capsuleLength) {
-		case 1:
-			payload.WriteByte(byte(capsuleLength))
-		case 2:
-			var v [2]byte
-			binary.BigEndian.PutUint16(v[:], uint16(capsuleLength)|0x4000)
-			payload.Write(v[:])
-		case 4:
-			var v [4]byte
-			binary.BigEndian.PutUint32(v[:], uint32(capsuleLength)|0x80000000)
-			payload.Write(v[:])
-		default:
-			var v [8]byte
-			binary.BigEndian.PutUint64(v[:], capsuleLength|0xc000000000000000)
-			payload.Write(v[:])
-		}
-		// Capsule Value
-		payload.WriteByte(0x00)  // Context ID
-		payload.Write(b.Bytes()) // UDP Proxying Payload
-		_, err := conn.Write(payload.Bytes())
-		payload.Release()
+		capsule := composeCapsule(b.Bytes())
+		_, err := conn.Write(capsule.Bytes())
+		capsule.Release()
 		if err != nil {
 			return err
 		}

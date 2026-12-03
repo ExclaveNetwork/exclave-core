@@ -106,6 +106,13 @@ func (r *datagramReaderWriter) ReadMultiBuffer() (buf.MultiBuffer, error) {
 	}
 }
 
+func composeDatagram(data []byte) *buf.Buffer {
+	datagram := buf.NewWithSize(int32(1 + len(data)))
+	datagram.WriteByte(0x00) // Context ID
+	datagram.Write(data)     // UDP Proxying Payload
+	return datagram
+}
+
 func (w *datagramReaderWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 	defer buf.ReleaseMulti(mb)
 	for _, b := range mb {
@@ -140,11 +147,9 @@ func (w *datagramReaderWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 				conn = newConn
 			}
 		}
-		payload := buf.NewWithSize(1 + b.Len())
-		payload.WriteByte(0x00)  // Context ID
-		payload.Write(b.Bytes()) // UDP Proxying Payload
-		_, err := conn.Write(payload.Bytes())
-		payload.Release()
+		datagram := composeDatagram(b.Bytes())
+		_, err := conn.Write(datagram.Bytes())
+		datagram.Release()
 		if err != nil {
 			return err
 		}
