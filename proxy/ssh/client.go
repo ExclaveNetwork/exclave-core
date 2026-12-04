@@ -135,6 +135,12 @@ func (c *Client) Init(config *Config, policyManager policy.Manager) error {
 			hostKeys = append(hostKeys, publicKey)
 			data = rest
 		}
+		if len(hostKeys) == 0 {
+			return newError("invalid host key")
+		}
+		if config.SkipHostKeyVerification {
+			return newError("skipHostKeyVerification can't be used with hostKey")
+		}
 	}
 
 	switch {
@@ -145,13 +151,7 @@ func (c *Client) Init(config *Config, policyManager policy.Manager) error {
 			}) {
 				return nil
 			}
-			err := newError("ssh host key mismatch, server sends ", hostKey.Type(), " ", base64.StdEncoding.EncodeToString(hostKey.Marshal())).AtError()
-			if config.SkipHostKeyVerification {
-				err.WriteToLog()
-				return nil
-			} else {
-				return err
-			}
+			return newError("ssh host key mismatch, server sends ", hostKey.Type(), " ", base64.StdEncoding.EncodeToString(hostKey.Marshal())).AtError()
 		}
 	case config.SkipHostKeyVerification:
 		c.hostKeyCallback = func(hostname string, remote net.Addr, hostKey ssh.PublicKey) error {
