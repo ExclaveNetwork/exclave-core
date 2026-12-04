@@ -7,9 +7,16 @@ import (
 	"math/rand"
 	"net"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/net/publicsuffix"
+)
+
+var (
+	_ setNoDelay   = (*net.TCPConn)(nil)
+	_ syscall.Conn = (*net.TCPConn)(nil)
+	_ syscall.Conn = (*tcpConn)(nil)
 )
 
 func NewTLSFragmentConn(ctx context.Context, conn net.Conn, splitRecord, splitPacket bool) net.Conn {
@@ -19,15 +26,33 @@ func NewTLSFragmentConn(ctx context.Context, conn net.Conn, splitRecord, splitPa
 		splitRecord: splitRecord,
 		splitPacket: splitPacket,
 	}
-	if tcpConn, ok := conn.(*net.TCPConn); ok {
-		fragmentConn.tcpConn = tcpConn
+	if iface, ok := conn.(setNoDelay); ok {
+		fragmentConn.setNoDelay = iface.SetNoDelay
+	}
+	if iface, ok := conn.(syscall.Conn); ok {
+		fragmentConn.tcpConn = &tcpConn{Conn: conn, syscallConn: iface.SyscallConn}
 	}
 	return fragmentConn
 }
 
+type setNoDelay interface {
+	SetNoDelay(noDelay bool) error
+}
+
+type tcpConn struct {
+	net.Conn
+	syscallConn func() (syscall.RawConn, error)
+}
+
+func (c *tcpConn) SyscallConn() (syscall.RawConn, error) {
+	return c.syscallConn()
+}
+
 type tlsFragmentConn struct {
 	net.Conn
-	tcpConn                 *net.TCPConn
+	tcpConn                 *tcpConn
+	setNoDelay              func(noDelay bool) error
+	syscallConn             func() (syscall.RawConn, error)
 	ctx                     context.Context
 	splitPacket             bool
 	splitRecord             bool
@@ -74,8 +99,8 @@ func (c *tlsFragmentConn) Write(b []byte) (int, error) {
 }
 
 func (c *tlsFragmentConn) writeClientHello(b []byte, prefixLen int, serverName *serverName) error {
-	if c.splitPacket && c.tcpConn != nil {
-		c.tcpConn.SetNoDelay(true)
+	if c.splitPacket && c.setNoDelay != nil {
+		c.setNoDelay(true)
 	}
 	hello := b[prefixLen:]
 	recordLen := recordLayerHeaderLen + int(binary.BigEndian.Uint16(hello[3:5]))
@@ -165,8 +190,8 @@ func (c *tlsFragmentConn) writeClientHello(b []byte, prefixLen int, serverName *
 			return err
 		}
 	}
-	if c.tcpConn != nil {
-		c.tcpConn.SetNoDelay(false)
+	if c.setNoDelay != nil {
+		c.setNoDelay(false)
 	}
 	return nil
 }

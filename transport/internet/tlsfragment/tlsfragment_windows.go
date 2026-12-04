@@ -16,7 +16,7 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet/tlsfragment/internal"
 )
 
-func writeAndWaitAck(ctx context.Context, conn *net.TCPConn, payload []byte, fallbackDelay time.Duration) error {
+func writeAndWaitAck(ctx context.Context, conn *tcpConn, payload []byte, fallbackDelay time.Duration) error {
 	start := time.Now()
 	if err := writeAndWaitAckInternal(ctx, conn, payload); err != nil {
 		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
@@ -43,7 +43,7 @@ func writeAndWaitAck(ctx context.Context, conn *net.TCPConn, payload []byte, fal
 	return nil
 }
 
-func writeAndWaitAckInternal(ctx context.Context, conn *net.TCPConn, payload []byte) error {
+func writeAndWaitAckInternal(ctx context.Context, conn *tcpConn, payload []byte) error {
 	rawConn, err := conn.SyscallConn()
 	if err != nil {
 		return writeAndWaitAckEStats(ctx, conn, payload)
@@ -100,7 +100,7 @@ func writeAndWaitAckInternal(ctx context.Context, conn *net.TCPConn, payload []b
 	return nil
 }
 
-func writeAndWaitAckEStats(ctx context.Context, conn *net.TCPConn, payload []byte) error {
+func writeAndWaitAckEStats(ctx context.Context, conn *tcpConn, payload []byte) error {
 	var source, destination netip.AddrPort
 	if tcpAddr, ok := conn.LocalAddr().(*net.TCPAddr); ok {
 		source = tcpAddr.AddrPort()

@@ -3,13 +3,12 @@ package tlsfragment
 import (
 	"context"
 	"errors"
-	"net"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
 
-func writeAndWaitAck(ctx context.Context, conn *net.TCPConn, payload []byte, fallbackDelay time.Duration) error {
+func writeAndWaitAck(ctx context.Context, conn *tcpConn, payload []byte, fallbackDelay time.Duration) error {
 	if _, err := conn.Write(payload); err != nil {
 		return err
 	}
