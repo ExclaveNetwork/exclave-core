@@ -11,20 +11,20 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1
-	github.com/exclavenetwork/reality v0.0.0-20261125094517-c9ff566005b7
-	github.com/exclavenetwork/sing-juicity v0.3.1
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261109112126-ace0c2eed158
+	github.com/exclavenetwork/reality v0.0.0-20261203145347-47988b7be32a
+	github.com/exclavenetwork/sing-juicity v0.3.2
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261204052412-40af9921949a
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/golang/protobuf v1.5.4
 	github.com/google/go-cmp v0.7.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
-	github.com/miekg/dns v1.1.73
+	github.com/miekg/dns v1.1.74
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/quic-go/quic-go v0.66.0
 	github.com/refraction-networking/utls v1.8.3-0.20261118233537-360383f893fb
-	github.com/sagernet/sing v0.9.7-0.20261130041537-fdbcdfd4788f
+	github.com/sagernet/sing v0.9.7-0.20261203122118-35ec1cec3f60
 	github.com/sagernet/sing-mux v0.3.10-0.20261125130604-6c5b46f55eeb
-	github.com/sagernet/sing-quic v0.7.2-0.20261130061349-ffca1ff8aeb0
+	github.com/sagernet/sing-quic v0.7.2-0.20261204043913-9b628e33ef1b
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261114055504-854fa8eed597
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
@@ -67,7 +67,7 @@ require (
 	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
 	github.com/molecule-man/go-brrr v1.3.1 // indirect
 	github.com/pion/transport/v5 v5.1.6 // indirect
-	github.com/puzpuzpuz/xsync/v4 v4.5.0 // indirect
+	github.com/puzpuzpuz/xsync/v4 v4.5.1 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/riobard/go-bloom v0.0.0-20200614022211-cdc8013cb5b3 // indirect
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
