@@ -56,8 +56,8 @@ github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1 h1:hgYgRt9co7VUV4NqLZdj0Cn9
 github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1/go.mod h1:KutZoZF/MqOCWT7yl8ZgU6THW1g40rpaWrDAwdJEtaw=
 github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1 h1:yY4dFUeTny8R86a7Hx/2xOEYY5Gi+1u2lbO8ow0uJsc=
 github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1/go.mod h1:IKo1/vSm5na6Sd/4PCoB3j49rlC04i0j1v+OTCMDwrk=
-github.com/exclavenetwork/reality v0.0.0-20261203145347-47988b7be32a h1:uTUu4RrKQ2s1+n0Lyr4bOt2OvUycB2+En8Ey1FZ/hVQ=
-github.com/exclavenetwork/reality v0.0.0-20261203145347-47988b7be32a/go.mod h1:Vw9ogDLxVam35GBYdcb2cdJGUabTIs/m0X8V6pDYYCI=
+github.com/exclavenetwork/reality v0.0.0-20261205200333-43d10c3e30b6 h1:iZ57lmGjGLjhDR3O1gQ+5ygPRNB18yofFk0v1vZW/Kw=
+github.com/exclavenetwork/reality v0.0.0-20261205200333-43d10c3e30b6/go.mod h1:Vw9ogDLxVam35GBYdcb2cdJGUabTIs/m0X8V6pDYYCI=
 github.com/exclavenetwork/sing-juicity v0.3.2 h1:dzLy5Cg0jNHeW0iMdqjhRvq7BJJIbTRO0Hc8c8YqVCM=
 github.com/exclavenetwork/sing-juicity v0.3.2/go.mod h1:6ShPI5F5+2gTWqT3TJufV7/1zPOKx2M5yy7a5GGzfeE=
 github.com/exclavenetwork/sing-shadowquic v0.0.0-20261204052412-40af9921949a h1:Y8v1Z7ZueRMl0pupeFDRgaQqbbxk/pc+vITW7Xe5FNo=

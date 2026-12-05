@@ -54,6 +54,9 @@ func client(ctx context.Context, conn net.Conn, dest net.Destination, config *Co
 			PublicKey:     config.PublicKey,
 			ShortId:       [8]byte(config.ShortId),
 			ClientVersion: [3]byte{25, 5, 16},
+			DisableMLKEM:  config.DisableX25519Mlkem768,
+			// always send X25519 as non-post-quantum key share
+			DisableDemote256ECC: true,
 		},
 		VerifyConnection: func(state reality.ConnectionState) error {
 			if publicKey, ok := state.PeerCertificates[0].PublicKey.(ed25519.PublicKey); ok {
@@ -90,9 +93,6 @@ func client(ctx context.Context, conn net.Conn, dest net.Destination, config *Co
 			}
 			return nil
 		},
-	}
-	if config.DisableX25519Mlkem768 {
-		realityConfig.CurvePreferences = []reality.CurveID{reality.X25519, reality.CurveP256, reality.CurveP384, reality.CurveP521}
 	}
 	for _, opt := range opts {
 		opt(realityConfig)
