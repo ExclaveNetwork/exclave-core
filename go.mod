@@ -11,7 +11,7 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1
-	github.com/exclavenetwork/reality v0.0.0-20261203145347-47988b7be32a
+	github.com/exclavenetwork/reality v0.0.0-20261205161447-f5c009a9703a
 	github.com/exclavenetwork/sing-juicity v0.3.2
 	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261204052412-40af9921949a
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
