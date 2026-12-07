@@ -107,9 +107,6 @@ func (c *Client) Init(config *Config, policyManager policy.Manager) error {
 		Port:    net.Port(config.Port),
 	}
 
-	if config.Password != nil {
-		c.auth = append(c.auth, ssh.Password(*config.Password))
-	}
 	if config.PrivateKey != "" {
 		var signer ssh.Signer
 		var err error
@@ -122,6 +119,9 @@ func (c *Client) Init(config *Config, policyManager policy.Manager) error {
 			return newError("parse private key").Base(err)
 		}
 		c.auth = append(c.auth, ssh.PublicKeys(signer))
+	}
+	if config.Password != nil {
+		c.auth = append(c.auth, ssh.Password(*config.Password))
 	}
 
 	var hostKeys []ssh.PublicKey
