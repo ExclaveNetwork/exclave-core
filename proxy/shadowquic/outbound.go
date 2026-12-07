@@ -53,14 +53,15 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Outbound, error) {
 		return nil, newError("invalid congestion control: ", config.CongestionControl)
 	}
 	o.options = shadowquic.ClientOptions{
-		Context:           ctx,
-		ServerAddress:     singbridge.ToSocksAddr(o.serverAddr),
-		Username:          config.Username,
-		Password:          config.Password,
-		CongestionControl: config.CongestionControl,
-		UDPOverStream:     config.UdpOverStream,
-		ZeroRTTHandshake:  config.ZeroRttHandshake,
-		ServerName:        config.ServerName,
+		Context:             ctx,
+		ServerAddress:       singbridge.ToSocksAddr(o.serverAddr),
+		Username:            config.Username,
+		Password:            config.Password,
+		CongestionControl:   config.CongestionControl,
+		UDPOverStream:       config.UdpOverStream,
+		ZeroRTTHandshake:    config.ZeroRttHandshake,
+		ServerName:          config.ServerName,
+		DisableDemote256ECC: true,
 	}
 	if len(config.ServerName) == 0 {
 		switch o.serverAddr.Address.Family() {
@@ -98,7 +99,7 @@ func (o *Outbound) getClient(dialer internet.Dialer) (*shadowquic.Client, error)
 		return nil, newError("tls enabled")
 	}
 	options := o.options
-	options.Dialer = singbridge.NewDialerWrapper(dialer)
+	options.Dialer = singbridge.NewQUICDialerWrapper(dialer)
 	client, err := shadowquic.NewClient(options)
 	if err != nil {
 		return nil, err
