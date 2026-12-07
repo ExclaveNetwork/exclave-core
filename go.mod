@@ -11,9 +11,9 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1
-	github.com/exclavenetwork/reality v0.0.0-20261205200333-43d10c3e30b6
-	github.com/exclavenetwork/sing-juicity v0.3.2
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261204052412-40af9921949a
+	github.com/exclavenetwork/reality v0.0.0-20261206163237-660ce9430109
+	github.com/exclavenetwork/sing-juicity v0.3.3
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261207151422-588f04a93e50
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/golang/protobuf v1.5.4
 	github.com/google/go-cmp v0.7.0
@@ -57,7 +57,7 @@ require (
 	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543 // indirect
-	github.com/metacubex/cpu v0.1.2 // indirect
+	github.com/metacubex/cpu v0.1.0 // indirect
 	github.com/metacubex/hkdf v0.1.0 // indirect
 	github.com/metacubex/hpke v0.1.0 // indirect
 	github.com/metacubex/jls-quic-go v0.0.0-20260727080412-732f2fc9a34d // indirect
