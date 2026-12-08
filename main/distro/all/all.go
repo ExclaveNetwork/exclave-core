@@ -67,6 +67,7 @@ import (
 	_ "github.com/exclavenetwork/exclave-core/v5/proxy/mieru"
 	_ "github.com/exclavenetwork/exclave-core/v5/proxy/shadowquic"
 	_ "github.com/exclavenetwork/exclave-core/v5/proxy/snell"
+	_ "github.com/exclavenetwork/exclave-core/v5/proxy/trusttunnel"
 	_ "github.com/exclavenetwork/exclave-core/v5/proxy/tuic"
 	_ "github.com/exclavenetwork/exclave-core/v5/proxy/wireguard"
 
