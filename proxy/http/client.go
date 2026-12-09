@@ -166,14 +166,15 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	var writer buf.Writer
 	var reader buf.Reader
 	if target.Network == net.Network_UDP {
-		readerWriter := newUoTReaderWriter(conn, target, func(dest net.Destination) (net.Conn, error) {
-			conn, _, err := c.setupHTTPTunnel(ctx, server.Destination(), dest, user, dialer, nil, false)
+		dialFunc := func(dest net.Destination, b []byte) (net.Conn, error) {
+			conn, _, err := c.setupHTTPTunnel(ctx, server.Destination(), dest, user, dialer, b, false)
 			if err != nil {
 				return nil, err
 			}
 			newError("tunneling request to ", dest, " via ", server.Destination().NetAddr()).WriteToLog(session.ExportIDToError(ctx))
 			return conn, nil
-		})
+		}
+		readerWriter := newUDPReaderWriter(conn, target, dialFunc)
 		defer readerWriter.close()
 		writer = readerWriter
 		reader = readerWriter

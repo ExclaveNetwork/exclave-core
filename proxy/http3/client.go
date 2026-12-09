@@ -159,31 +159,18 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	var writer buf.Writer
 	var reader buf.Reader
 	if target.Network == net.Network_UDP {
-		if _, ok := conn.(*http3PacketConn); ok {
-			readerWriter := newDatagramReaderWriter(conn, target, func(dest net.Destination) (net.Conn, error) {
-				conn, err := c.setupHTTPTunnel(ctx, dest, dialer, nil)
-				if err != nil {
-					return nil, err
-				}
-				newError("tunneling request to ", dest, " via ", c.serverAddress.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
-				return conn, nil
-			})
-			defer readerWriter.close()
-			writer = readerWriter
-			reader = readerWriter
-		} else {
-			readerWriter := newUoTReaderWriter(conn, target, func(dest net.Destination) (net.Conn, error) {
-				conn, err := c.setupHTTPTunnel(ctx, dest, dialer, nil)
-				if err != nil {
-					return nil, err
-				}
-				newError("tunneling request to ", dest, " via ", c.serverAddress.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
-				return conn, nil
-			})
-			defer readerWriter.close()
-			writer = readerWriter
-			reader = readerWriter
+		dialFunc := func(dest net.Destination, b []byte) (net.Conn, error) {
+			conn, err := c.setupHTTPTunnel(ctx, dest, dialer, b)
+			if err != nil {
+				return nil, err
+			}
+			newError("tunneling request to ", dest, " via ", c.serverAddress.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
+			return conn, nil
 		}
+		readerWriter := newUDPReaderWriter(conn, target, dialFunc)
+		defer readerWriter.close()
+		writer = readerWriter
+		reader = readerWriter
 	} else {
 		writer = buf.NewWriter(conn)
 		reader = buf.NewReader(conn)
