@@ -9,8 +9,8 @@ require (
 	github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a
 	github.com/dgryski/go-camellia v0.0.0-20191119043421-69a8a13fb23d
 	github.com/enfein/mieru/v3 v3.40.0
-	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1
-	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1
+	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2
+	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2
 	github.com/exclavenetwork/reality v0.0.0-20261206163237-660ce9430109
 	github.com/exclavenetwork/sing-juicity v0.3.3
 	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261207151908-5582c264df46
@@ -37,11 +37,11 @@ require (
 	go.uber.org/mock v0.6.0
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
 	golang.org/x/crypto v0.60.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
 	gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c
 	h12.io/socks v1.0.3
@@ -65,7 +65,8 @@ require (
 	github.com/riobard/go-bloom v0.0.0-20200614022211-cdc8013cb5b3 // indirect
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
-	github.com/xtaci/smux v1.5.62 // indirect
+	github.com/xtaci/smux v1.5.63 // indirect
+	github.com/xtaci/xlib-go v1.0.7 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20250911091902-df9299821621 // indirect
 	golang.org/x/text v0.44.0 // indirect
