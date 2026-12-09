@@ -54,7 +54,7 @@ func SniffHTTP(b []byte) (*SniffHeader, error) {
 
 	headers := bytes.Split(b, []byte{'\n'})
 	for i := 1; i < len(headers); i++ {
-		header := headers[i]
+		header := bytes.TrimSuffix(headers[i], []byte{'\r'})
 		if len(header) == 0 {
 			break
 		}
