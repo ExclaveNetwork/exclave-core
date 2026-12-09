@@ -114,11 +114,6 @@ func (h *Hub) start() {
 			}
 			buffer.Resize(0, int32(n))
 
-			if buffer.IsEmpty() {
-				buffer.Release()
-				continue
-			}
-
 			payload := &udp.Packet{
 				Payload: buffer,
 				Source:  net.UDPDestination(net.IPAddress(addr.IP), net.Port(addr.Port)),
@@ -147,11 +142,6 @@ func (h *Hub) start() {
 				break
 			}
 			buffer.Resize(0, int32(n))
-
-			if buffer.IsEmpty() {
-				buffer.Release()
-				continue
-			}
 
 			payload := &udp.Packet{
 				Payload: buffer,

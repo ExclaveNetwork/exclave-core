@@ -49,10 +49,11 @@ func (c *ConnWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 	defer buf.ReleaseMulti(mb)
 
 	for _, b := range mb {
-		if !b.IsEmpty() {
-			if _, err := c.Write(b.Bytes()); err != nil {
-				return err
-			}
+		if b == nil {
+			continue
+		}
+		if _, err := c.Write(b.Bytes()); err != nil {
+			return err
 		}
 	}
 
@@ -111,7 +112,7 @@ type PacketWriter struct {
 func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 	defer buf.ReleaseMulti(mb)
 	for _, b := range mb {
-		if b.IsEmpty() {
+		if b == nil {
 			continue
 		}
 		target := &w.Target
@@ -130,7 +131,7 @@ func (w *PacketWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 func (w *PacketWriter) WriteMultiBufferWithMetadata(mb buf.MultiBuffer, dest net.Destination) error {
 	defer buf.ReleaseMulti(mb)
 	for _, b := range mb {
-		if b.IsEmpty() {
+		if b == nil {
 			continue
 		}
 		if _, err := w.writePacket(b.Bytes(), dest); err != nil {
