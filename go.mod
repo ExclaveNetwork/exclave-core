@@ -11,9 +11,9 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2
-	github.com/exclavenetwork/reality v0.0.0-20261206163237-660ce9430109
+	github.com/exclavenetwork/reality v0.0.0-20261210183739-08a9ce6f6271
 	github.com/exclavenetwork/sing-juicity v0.3.3
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261207151908-5582c264df46
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261210203319-0e16fb9af0fd
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/golang/protobuf v1.5.4
 	github.com/google/go-cmp v0.7.0
@@ -36,8 +36,8 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2
 	go.uber.org/mock v0.6.0
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
-	golang.org/x/crypto v0.60.0
-	golang.org/x/net v0.64.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
@@ -59,7 +59,7 @@ require (
 	github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543 // indirect
 	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
 	github.com/molecule-man/go-brrr v1.3.1 // indirect
-	github.com/pion/transport/v5 v5.1.6 // indirect
+	github.com/pion/transport/v5 v5.1.7 // indirect
 	github.com/puzpuzpuz/xsync/v4 v4.5.1 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/riobard/go-bloom v0.0.0-20200614022211-cdc8013cb5b3 // indirect
@@ -69,7 +69,7 @@ require (
 	github.com/xtaci/xlib-go v1.0.7 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20250911091902-df9299821621 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1 // indirect
