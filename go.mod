@@ -11,7 +11,7 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2
-	github.com/exclavenetwork/reality v0.0.0-20261210183739-08a9ce6f6271
+	github.com/exclavenetwork/reality v0.0.0-20261214143603-87e30179ff30
 	github.com/exclavenetwork/sing-juicity v0.3.3
 	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261210203319-0e16fb9af0fd
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
@@ -22,9 +22,9 @@ require (
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/quic-go/quic-go v0.66.0
 	github.com/refraction-networking/utls v1.8.3-0.20261118233537-360383f893fb
-	github.com/sagernet/sing v0.9.7-0.20261203122118-35ec1cec3f60
-	github.com/sagernet/sing-mux v0.3.10-0.20261125130604-6c5b46f55eeb
-	github.com/sagernet/sing-quic v0.7.2-0.20261204043913-9b628e33ef1b
+	github.com/sagernet/sing v0.9.7-0.20261214002419-ed0a126fcbb2
+	github.com/sagernet/sing-mux v0.3.10-0.20261130041420-bc4e03cf6f04
+	github.com/sagernet/sing-quic v0.7.2-0.20261207120018-a512d1004402
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261114055504-854fa8eed597
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
@@ -41,7 +41,7 @@ require (
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
-	google.golang.org/grpc v1.85.1
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c
 	h12.io/socks v1.0.3
@@ -54,13 +54,13 @@ require (
 	github.com/gofrs/uuid/v5 v5.5.1 // indirect
 	github.com/google/btree v1.1.3 // indirect
 	github.com/hashicorp/yamux v0.1.2 // indirect
-	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543 // indirect
 	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
 	github.com/molecule-man/go-brrr v1.3.1 // indirect
 	github.com/pion/transport/v5 v5.1.7 // indirect
-	github.com/puzpuzpuz/xsync/v4 v4.5.1 // indirect
+	github.com/puzpuzpuz/xsync/v4 v4.5.2 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/riobard/go-bloom v0.0.0-20200614022211-cdc8013cb5b3 // indirect
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
@@ -72,5 +72,5 @@ require (
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459 // indirect
 )
