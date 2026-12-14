@@ -48,6 +48,9 @@ require (
 	lukechampine.com/blake3 v1.5.3
 )
 
+// https://github.com/HyNetworks/quic-go/pull/11
+replace github.com/apernet/quic-go => github.com/exclavenetwork/apernet-quic-go v0.65.1-0.20261213143716-38a596da71ac
+
 require (
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/dgryski/go-metro v0.0.0-20261008173524-5059e0b1da03 // indirect

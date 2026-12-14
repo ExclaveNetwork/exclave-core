@@ -24,8 +24,6 @@ github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd
 github.com/andybalholm/brotli v1.3.0/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/anytls/sing-anytls v0.0.13 h1:FL+krjOmwpYYLpl5rrV/BrzDMfxbi05YgIQh+NAA37c=
 github.com/anytls/sing-anytls v0.0.13/go.mod h1:7rjN6IukwysmdusYsrV51Fgu1uW6vsrdd6ctjnEAln8=
-github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a h1:uCIlOCbXUtBkFk47HxIkQieCkV+zKv5VCDawLtj3Pkc=
-github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a/go.mod h1:J7UZVOMF2M1LiE3iiUZWPuy8YCPAcLJOwVURrfJCvc0=
 github.com/armon/circbuf v0.0.0-20150827004946-bbbad097214e/go.mod h1:3U/XgcO3hCbHZ8TKRvWD2dDTCfh9M9ya+I9JpbB7O8o=
 github.com/armon/go-metrics v0.0.0-20180917152333-f0300d1749da/go.mod h1:Q73ZrmVTwzkszR9V5SSuryQ31EELlFMUz1kKyl939pY=
 github.com/armon/go-radix v0.0.0-20180808171621-7fddfc383310/go.mod h1:ufUuZ+zHj4x4TnLV4JWEpy2hxWSpsRywHrMgIH9cCH8=
@@ -52,6 +50,8 @@ github.com/dgryski/go-metro v0.0.0-20261008173524-5059e0b1da03/go.mod h1:j+Mopvv
 github.com/dgryski/go-sip13 v0.0.0-20181026042036-e10d5fee7954/go.mod h1:vAd38F8PWV+bWy6jNmig1y/TA+kYO4g3RSRF0IAv0no=
 github.com/enfein/mieru/v3 v3.40.0 h1:J4M+g7YWi4eU2rYKPvEE3IdY8VB8Kw4xuybLCf+h6PU=
 github.com/enfein/mieru/v3 v3.40.0/go.mod h1:zJBUCsi5rxyvHM8fjFf+GLaEl4OEjjBXr1s5F6Qd3hM=
+github.com/exclavenetwork/apernet-quic-go v0.65.1-0.20261213143716-38a596da71ac h1:bZwn4R2udE+L5aYAkwoHDqBFLTL4OHLIXpATLa21zP8=
+github.com/exclavenetwork/apernet-quic-go v0.65.1-0.20261213143716-38a596da71ac/go.mod h1:J7UZVOMF2M1LiE3iiUZWPuy8YCPAcLJOwVURrfJCvc0=
 github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2 h1:BxGvrLLquQ5E1GDlahs4w6jNziZ2h039mURo5xhHVkA=
 github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2/go.mod h1:KutZoZF/MqOCWT7yl8ZgU6THW1g40rpaWrDAwdJEtaw=
 github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2 h1:hphFhz5IDfvvdbOdXfSm7nOcVDvds/2hVTcmY8VGR/M=
