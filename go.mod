@@ -8,7 +8,7 @@ require (
 	github.com/anytls/sing-anytls v0.0.13
 	github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a
 	github.com/dgryski/go-camellia v0.0.0-20191119043421-69a8a13fb23d
-	github.com/enfein/mieru/v3 v3.40.0
+	github.com/enfein/mieru/v3 v3.41.0
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2
 	github.com/exclavenetwork/reality v0.0.0-20261214143603-87e30179ff30
@@ -69,7 +69,7 @@ require (
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
 	github.com/xtaci/smux v1.5.63 // indirect
-	github.com/xtaci/xlib-go v1.0.7 // indirect
+	github.com/xtaci/xlib-go v1.0.8 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20250911091902-df9299821621 // indirect
 	golang.org/x/text v0.45.0 // indirect
