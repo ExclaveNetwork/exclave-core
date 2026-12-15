@@ -25,7 +25,7 @@ require (
 	github.com/sagernet/sing v0.9.7-0.20261214002419-ed0a126fcbb2
 	github.com/sagernet/sing-mux v0.3.10-0.20261130041420-bc4e03cf6f04
 	github.com/sagernet/sing-quic v0.7.2-0.20261207120018-a512d1004402
-	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261114055504-854fa8eed597
+	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
 	github.com/seiflotfy/cuckoofilter v0.0.0-20240715131351-a2f2c23f1771
@@ -43,7 +43,7 @@ require (
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
-	gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c
+	gvisor.dev/gvisor v0.0.0-20261005215401-d1302ad8f7aa
 	h12.io/socks v1.0.3
 	lukechampine.com/blake3 v1.5.3
 )
@@ -71,9 +71,9 @@ require (
 	github.com/xtaci/smux v1.5.63 // indirect
 	github.com/xtaci/xlib-go v1.0.8 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/exp v0.0.0-20250911091902-df9299821621 // indirect
+	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
 )
