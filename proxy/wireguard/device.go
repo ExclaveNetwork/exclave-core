@@ -12,7 +12,6 @@ import (
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun"
 	"gvisor.dev/gvisor/pkg/buffer"
-	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
 	"gvisor.dev/gvisor/pkg/tcpip/checksum"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
@@ -135,7 +134,7 @@ func createTun(localAddresses []netip.Addr, mtu int, handler func(dest net.Desti
 				options.SetReuseAddress(true)
 				options.SetReusePort(true)
 
-				handler(net.TCPDestination(net.IPAddress(id.LocalAddress.AsSlice()), net.Port(id.LocalPort)), gonet.NewTCPConn(&wq, ep))
+				handler(net.TCPDestination(net.IPAddress(id.Local.Addr().AsSlice()), net.Port(id.Local.Port())), gonet.NewTCPConn(&wq, ep))
 
 				ep.Close()
 				r.Complete(false)
@@ -143,7 +142,7 @@ func createTun(localAddresses []netip.Addr, mtu int, handler func(dest net.Desti
 		})
 		gstack.SetTransportProtocolHandler(tcp.ProtocolNumber, tcpForwarder.HandlePacket)
 
-		/*udpForwarder := udp.NewForwarder(gstack, func(r *udp.ForwarderRequest) {
+		/*udpForwarder := udp.NewForwarder(gstack, func(r *udp.ForwarderRequest) bool {
 			go func(r *udp.ForwarderRequest) {
 				var (
 					wq waiter.Queue
@@ -163,8 +162,9 @@ func createTun(localAddresses []netip.Addr, mtu int, handler func(dest net.Desti
 					Timeout: 15 * time.Second,
 				})
 
-				handler(net.UDPDestination(net.IPAddress(id.LocalAddress.AsSlice()), net.Port(id.LocalPort)), gonet.NewUDPConn(&wq, ep))
+				handler(net.UDPDestination(net.IPAddress(id.Local.Addr().AsSlice()), net.Port(id.Local.Port())), gonet.NewUDPConn(&wq, ep))
 			}(r)
+			return true
 		})
 		gstack.SetTransportProtocolHandler(udp.ProtocolNumber, udpForwarder.HandlePacket)*/
 
@@ -176,8 +176,8 @@ func createTun(localAddresses []netip.Addr, mtu int, handler func(dest net.Desti
 
 		gstack.SetTransportProtocolHandler(udp.ProtocolNumber, func(id stack.TransportEndpointID, pkt *stack.PacketBuffer) bool {
 			data := pkt.Clone().Data().AsRange().ToSlice()
-			src := net.UDPDestination(net.IPAddress(id.RemoteAddress.AsSlice()), net.Port(id.RemotePort))
-			dest := net.UDPDestination(net.IPAddress(id.LocalAddress.AsSlice()), net.Port(id.LocalPort))
+			src := net.UDPDestination(net.IPAddress(id.Remote.Addr().AsSlice()), net.Port(id.Remote.Port()))
+			dest := net.UDPDestination(net.IPAddress(id.Local.Addr().AsSlice()), net.Port(id.Local.Port()))
 			manager.feed(src, dest, data)
 			return true
 		})
@@ -249,8 +249,8 @@ func (m *udpManager) close(uc *udpConn) {
 
 func (m *udpManager) writeRawUDPPacket(payload []byte, src net.Destination, dst net.Destination) error {
 	udpLen := header.UDPMinimumSize + len(payload)
-	srcIP := tcpip.AddrFromSlice(src.Address.IP())
-	dstIP := tcpip.AddrFromSlice(dst.Address.IP())
+	srcIP, _ := netip.AddrFromSlice(src.Address.IP())
+	dstIP, _ := netip.AddrFromSlice(dst.Address.IP())
 
 	// build packet with appropriate IP header size
 	isIPv4 := dst.Address.Family().IsIPv4()

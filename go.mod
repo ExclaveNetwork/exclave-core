@@ -1,6 +1,6 @@
 module github.com/exclavenetwork/exclave-core/v5
 
-go 1.27
+go 1.27.4
 
 require (
 	github.com/adrg/xdg v0.5.3
@@ -43,7 +43,7 @@ require (
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
-	gvisor.dev/gvisor v0.0.0-20261005215401-d1302ad8f7aa
+	gvisor.dev/gvisor v0.0.0-20261211183550-f1f2ead70338
 	h12.io/socks v1.0.3
 	lukechampine.com/blake3 v1.5.3
 )
