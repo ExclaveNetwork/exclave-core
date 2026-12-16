@@ -106,6 +106,7 @@ func newProxiedConn(str httpStream, enableDatagrams bool) *Conn {
 	c := &Conn{
 		str:                    str,
 		enableDatagrams:        enableDatagrams,
+		datagrams:              make(chan []byte, maxQueuedDatagrams),
 		writeNotify:            make(chan struct{}, 1),
 		writeDone:              make(chan error, 1),
 		assignedAddressUpdates: make(chan []AssignedAddress, maxQueuedCapsules),
@@ -113,9 +114,6 @@ func newProxiedConn(str httpStream, enableDatagrams bool) *Conn {
 		availableRouteUpdates:  make(chan []IPRoute, 1),
 		ctx:                    ctx,
 		ctxCancel:              ctxCancel,
-	}
-	if !enableDatagrams {
-		c.datagrams = make(chan []byte, maxQueuedDatagrams)
 	}
 	go func() {
 		err := c.readFromStream()
@@ -132,6 +130,20 @@ func newProxiedConn(str httpStream, enableDatagrams bool) *Conn {
 		}
 		c.mu.Unlock()
 	}()
+	if stream, ok := c.str.(http3Stream); ok && enableDatagrams {
+		go func() {
+			err := c.readQUICDatagrams(stream)
+			c.mu.Lock()
+			if c.ctx.Err() == nil {
+				c.ctxCancel(&CloseError{Remote: true})
+			}
+			if err != nil {
+				c.str.CancelRead(quic.StreamErrorCode(http3.ErrCodeExcessiveLoad))
+				c.str.CancelWrite(quic.StreamErrorCode(http3.ErrCodeExcessiveLoad))
+			}
+			c.mu.Unlock()
+		}()
+	}
 	go func() {
 		err := c.writeToStream()
 		if err != nil {
@@ -359,20 +371,27 @@ func (c *Conn) readFromStream() error {
 			c.mu.Unlock()
 			queueLatest(c.availableRouteUpdates, capsule.IPAddressRanges)
 		case capsuleTypeDatagram:
-			if !c.enableDatagrams {
-				if err := c.queueDatagram(cr); err != nil {
-					return err
-				}
-				continue
-			} else {
-				if err := cr.Discard(); err != nil {
-					return err
-				}
+			if err := c.queueDatagram(cr); err != nil {
+				return err
 			}
 		default:
 			if err := cr.Discard(); err != nil {
 				return err
 			}
+		}
+	}
+}
+
+func (c *Conn) readQUICDatagrams(stream http3Stream) error {
+	for {
+		data, err := stream.ReceiveDatagram(c.ctx)
+		if err != nil {
+			return err
+		}
+		select {
+		case c.datagrams <- data:
+		case <-c.ctx.Done():
+			return context.Cause(c.ctx)
 		}
 	}
 }
@@ -424,10 +443,7 @@ func (c *Conn) queueDatagram(cr http3.CapsuleReader) error {
 	return nil
 }
 
-func (c *Conn) receiveDatagram(ctx context.Context) ([]byte, error) {
-	if c.enableDatagrams {
-		return c.str.(http3Stream).ReceiveDatagram(ctx)
-	}
+func (c *Conn) receiveDatagram() ([]byte, error) {
 	select {
 	case data := <-c.datagrams:
 		return data, nil
@@ -438,7 +454,7 @@ func (c *Conn) receiveDatagram(ctx context.Context) ([]byte, error) {
 
 func (c *Conn) ReadPacket(b []byte) (int, error) {
 start:
-	data, err := c.receiveDatagram(c.ctx)
+	data, err := c.receiveDatagram()
 	if err != nil {
 		return 0, err
 	}
