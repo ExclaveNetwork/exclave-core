@@ -9,9 +9,9 @@ require (
 	github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a
 	github.com/dgryski/go-camellia v0.0.0-20191119043421-69a8a13fb23d
 	github.com/enfein/mieru/v3 v3.41.0
-	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2
-	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2
-	github.com/exclavenetwork/reality v0.0.0-20261214143603-87e30179ff30
+	github.com/exclavenetwork/hysteria/core/v2 v2.14.1-1
+	github.com/exclavenetwork/hysteria/extras/v2 v2.14.1-1
+	github.com/exclavenetwork/reality v0.0.0-20261216062633-b7cde70246ae
 	github.com/exclavenetwork/sing-juicity v0.3.3
 	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261210203319-0e16fb9af0fd
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
@@ -36,7 +36,7 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2
 	go.uber.org/mock v0.6.0
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
