@@ -3,6 +3,7 @@ package http
 import (
 	"encoding/binary"
 	"io"
+	"maps"
 	"math"
 	gonet "net"
 	"sync"
@@ -12,8 +13,8 @@ import (
 )
 
 var (
-	_ buf.Writer = (*udpReaderWriter)(nil)
-	_ buf.Reader = (*udpReaderWriter)(nil)
+	_ buf.Writer = (*udpIO)(nil)
+	_ buf.Reader = (*udpIO)(nil)
 )
 
 type dialFunc func(net.Destination, []byte) (net.Conn, error)
@@ -23,7 +24,7 @@ type packet struct {
 	err error
 }
 
-type udpReaderWriter struct {
+type udpIO struct {
 	dest     net.Destination
 	connLock sync.Mutex
 	connMap  map[net.Destination]net.Conn
@@ -32,39 +33,40 @@ type udpReaderWriter struct {
 	closed   chan struct{}
 }
 
-func newUDPReaderWriter(conn net.Conn, dest net.Destination, dial dialFunc) *udpReaderWriter {
-	rw := &udpReaderWriter{
+func newUdpIO(conn net.Conn, dest net.Destination, dial dialFunc) *udpIO {
+	c := &udpIO{
 		dest:     dest,
 		connMap:  make(map[net.Destination]net.Conn),
 		dial:     dial,
 		packetCh: make(chan *packet, 16),
 		closed:   make(chan struct{}),
 	}
-	rw.connMap[dest] = conn
-	go rw.readLoop(conn, dest)
-	return rw
+	c.connMap[dest] = conn
+	go c.readLoop(conn, dest)
+	return c
 }
 
-func (rw *udpReaderWriter) close() {
-	close(rw.closed)
-	rw.connLock.Lock()
-	for dest, conn := range rw.connMap {
-		delete(rw.connMap, dest)
+func (c *udpIO) close() {
+	close(c.closed)
+	c.connLock.Lock()
+	conns := maps.Values(c.connMap)
+	clear(c.connMap)
+	c.connLock.Unlock()
+	for conn := range conns {
 		conn.Close()
 	}
-	rw.connLock.Unlock()
 }
 
-func (r *udpReaderWriter) readLoop(conn net.Conn, dest net.Destination) {
+func (c *udpIO) readLoop(conn net.Conn, dest net.Destination) {
 loop:
 	for {
 		b, skipped, err := readCapsule(conn)
 		if err != nil {
-			r.packetCh <- &packet{mb: nil, err: err}
+			c.packetCh <- &packet{mb: nil, err: err}
 			break
 		}
 		select {
-		case <-r.closed:
+		case <-c.closed:
 			if !skipped {
 				b.Release()
 			}
@@ -78,12 +80,12 @@ loop:
 				Port:    dest.Port,
 				Network: net.Network_UDP,
 			}
-			r.packetCh <- &packet{mb: buf.MultiBuffer{b}, err: nil}
+			c.packetCh <- &packet{mb: buf.MultiBuffer{b}, err: nil}
 		}
 	}
-	r.connLock.Lock()
-	delete(r.connMap, dest)
-	r.connLock.Unlock()
+	c.connLock.Lock()
+	delete(c.connMap, dest)
+	c.connLock.Unlock()
 }
 
 func readCapsule(conn net.Conn) (*buf.Buffer, bool, error) {
@@ -128,12 +130,12 @@ func readCapsule(conn net.Conn) (*buf.Buffer, bool, error) {
 	return b, false, nil
 }
 
-func (r *udpReaderWriter) ReadMultiBuffer() (buf.MultiBuffer, error) {
+func (c *udpIO) ReadMultiBuffer() (buf.MultiBuffer, error) {
 	select {
-	case packet := <-r.packetCh:
+	case packet := <-c.packetCh:
 		return packet.mb, packet.err
-	case <-r.closed:
-		for packet := range r.packetCh {
+	case <-c.closed:
+		for packet := range c.packetCh {
 			if packet.mb != nil {
 				buf.ReleaseMulti(packet.mb)
 			}
@@ -175,64 +177,64 @@ func varintLen(v uint64) int {
 
 func composeCapsule(data []byte) *buf.Buffer {
 	capsuleLength := uint64(1 + len(data))
-	capsule := buf.NewWithSize(int32(1 + varintLen(capsuleLength) + 1 + len(data)))
+	b := buf.NewWithSize(int32(1 + varintLen(capsuleLength) + 1 + len(data)))
 	// Capsule Type
-	capsule.WriteByte(0x00)
+	b.WriteByte(0x00)
 	// Capsule Length
 	switch varintLen(capsuleLength) {
 	case 1:
-		capsule.WriteByte(byte(capsuleLength))
+		b.WriteByte(byte(capsuleLength))
 	case 2:
 		var v [2]byte
 		binary.BigEndian.PutUint16(v[:], uint16(capsuleLength)|0x4000)
-		capsule.Write(v[:])
+		b.Write(v[:])
 	case 4:
 		var v [4]byte
 		binary.BigEndian.PutUint32(v[:], uint32(capsuleLength)|0x80000000)
-		capsule.Write(v[:])
+		b.Write(v[:])
 	default:
 		var v [8]byte
 		binary.BigEndian.PutUint64(v[:], capsuleLength|0xc000000000000000)
-		capsule.Write(v[:])
+		b.Write(v[:])
 	}
 	// Capsule Value
-	capsule.WriteByte(0x00) // Context ID
-	capsule.Write(data)     // UDP Proxying Payload
-	return capsule
+	b.WriteByte(0x00) // Context ID
+	b.Write(data)     // UDP Proxying Payload
+	return b
 }
 
-func (w *udpReaderWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
+func (c *udpIO) WriteMultiBuffer(mb buf.MultiBuffer) error {
 	defer buf.ReleaseMulti(mb)
 	for _, b := range mb {
-		dest := w.dest
+		dest := c.dest
 		if b.Endpoint != nil {
 			dest = *b.Endpoint
 		}
-		w.connLock.Lock()
-		conn, ok := w.connMap[dest]
-		w.connLock.Unlock()
+		c.connLock.Lock()
+		conn, ok := c.connMap[dest]
+		c.connLock.Unlock()
 		if ok {
-			capsule := composeCapsule(b.Bytes())
-			_, err := conn.Write(capsule.Bytes())
-			capsule.Release()
+			b := composeCapsule(b.Bytes())
+			_, err := conn.Write(b.Bytes())
+			b.Release()
 			if err != nil {
 				return err
 			}
 		} else {
-			conn, err := w.dial(dest, b.Bytes())
+			conn, err := c.dial(dest, b.Bytes())
 			if err != nil {
 				continue
 			}
 			select {
-			case <-w.closed:
+			case <-c.closed:
 				conn.Close()
 				return gonet.ErrClosed
 			default:
-				go w.readLoop(conn, dest)
+				go c.readLoop(conn, dest)
 			}
-			w.connLock.Lock()
-			w.connMap[dest] = conn
-			w.connLock.Unlock()
+			c.connLock.Lock()
+			c.connMap[dest] = conn
+			c.connLock.Unlock()
 		}
 	}
 	return nil

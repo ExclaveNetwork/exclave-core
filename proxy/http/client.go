@@ -179,10 +179,10 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 			newError("tunneling request to ", dest, " via ", server.Destination().NetAddr()).WriteToLog(session.ExportIDToError(ctx))
 			return conn, nil
 		}
-		readerWriter := newUDPReaderWriter(conn, target, dialFunc)
-		defer readerWriter.close()
-		writer = readerWriter
-		reader = readerWriter
+		udpIO := newUdpIO(conn, target, dialFunc)
+		defer udpIO.close()
+		writer = udpIO
+		reader = udpIO
 	} else {
 		writer = buf.NewWriter(conn)
 		reader = buf.NewReader(conn)
@@ -337,9 +337,9 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, dest net.Destination, targ
 		}
 		if !c.h1SkipWaitForReply {
 			if target.Network == net.Network_UDP {
-				capsule := composeCapsule(firstPayload)
-				_, err := rawConn.Write(capsule.Bytes())
-				capsule.Release()
+				b := composeCapsule(firstPayload)
+				_, err := rawConn.Write(b.Bytes())
+				b.Release()
 				if err != nil {
 					return nil, nil, err
 				}
@@ -400,9 +400,9 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, dest net.Destination, targ
 		var wg sync.WaitGroup
 		wg.Go(func() {
 			if target.Network == net.Network_UDP {
-				capsule := composeCapsule(firstPayload)
-				_, pErr = pw.Write(capsule.Bytes())
-				capsule.Release()
+				b := composeCapsule(firstPayload)
+				_, pErr = pw.Write(b.Bytes())
+				b.Release()
 			} else {
 				_, pErr = pw.Write(firstPayload)
 			}

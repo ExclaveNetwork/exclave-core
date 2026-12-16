@@ -164,10 +164,10 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 			newError("tunneling request to ", dest, " via ", c.serverAddress.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
 			return conn, nil
 		}
-		readerWriter := newUDPReaderWriter(conn, target, dialFunc)
-		defer readerWriter.close()
-		writer = readerWriter
-		reader = readerWriter
+		udpIO := newUdpIO(conn, target, dialFunc)
+		defer udpIO.close()
+		writer = udpIO
+		reader = udpIO
 	} else {
 		writer = buf.NewWriter(conn)
 		reader = buf.NewReader(conn)
@@ -338,13 +338,13 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, target net.Destination, di
 		case target.Network == net.Network_UDP && clientConn.Settings().EnableDatagrams:
 			// https://github.com/quic-go/quic-go/blob/1dbb5a9c64e137e025976d430776428c59a0cb82/http3/conn.go#L385-L389
 			// Disable fast open for now.
-			// datagram := composeDatagram(firstPayload)
-			// pErr = stream.SendDatagram(datagram.Bytes())
-			// datagram.Release()
+			// b := composeDatagram(firstPayload)
+			// pErr = stream.SendDatagram(b.Bytes())
+			// b.Release()
 		case target.Network == net.Network_UDP:
-			capsule := composeCapsule(firstPayload)
-			_, pErr = stream.Write(capsule.Bytes())
-			capsule.Release()
+			b := composeCapsule(firstPayload)
+			_, pErr = stream.Write(b.Bytes())
+			b.Release()
 		default:
 			_, pErr = stream.Write(firstPayload)
 		}
@@ -370,11 +370,15 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, target net.Destination, di
 		stream.Close()
 		return nil, newError("Proxy responded with non 2xx code: " + resp.Status)
 	}
+	http3Conn := &http3Conn{
+		stream: stream,
+		body:   resp.Body,
+	}
 	if target.Network == net.Network_UDP && clientConn.Settings().EnableDatagrams {
 		// Fast open is disabled, ​call SendDatagram after ReadResponse.
-		datagram := composeDatagram(firstPayload)
-		pErr = stream.SendDatagram(datagram.Bytes())
-		datagram.Release()
+		b := composeDatagram(firstPayload)
+		pErr = stream.SendDatagram(b.Bytes())
+		b.Release()
 		if pErr != nil {
 			resp.Body.Close()
 			stream.CancelRead(0)
@@ -383,25 +387,20 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, target net.Destination, di
 			return nil, pErr
 		}
 		return &http3PacketConn{
-			ctx:    ctx,
-			stream: stream,
-			body:   resp.Body,
+			ctx:       ctx,
+			http3Conn: http3Conn,
 		}, nil
 	} else {
-		return &http3Conn{
-			stream: stream,
-			body:   resp.Body,
-		}, nil
+		return http3Conn, nil
 	}
 }
 
 type http3PacketConn struct {
-	ctx    context.Context
-	stream *http3.RequestStream
-	body   io.ReadCloser
+	*http3Conn
+	ctx context.Context
 }
 
-func (c *http3PacketConn) Read(p []byte) (int, error) {
+func (c *http3PacketConn) readDatagram(p []byte) (int, error) {
 	payload, err := c.stream.ReceiveDatagram(c.ctx)
 	if err != nil {
 		return 0, err
@@ -412,44 +411,12 @@ func (c *http3PacketConn) Read(p []byte) (int, error) {
 	return copy(p, payload), nil
 }
 
-func (c *http3PacketConn) Write(p []byte) (int, error) {
+func (c *http3PacketConn) writeDatagram(p []byte) (int, error) {
 	err := c.stream.SendDatagram(p)
 	if err != nil {
 		return 0, err
 	}
 	return len(p), nil
-}
-
-func (c *http3PacketConn) RemoteAddr() net.Addr {
-	return &net.UDPAddr{
-		IP:   []byte{0, 0, 0, 0},
-		Port: 0,
-	}
-}
-
-func (c *http3PacketConn) LocalAddr() net.Addr {
-	return &net.UDPAddr{
-		IP:   []byte{0, 0, 0, 0},
-		Port: 0,
-	}
-}
-
-func (c *http3PacketConn) SetDeadline(t time.Time) error {
-	return c.stream.SetDeadline(t)
-}
-
-func (c *http3PacketConn) SetReadDeadline(t time.Time) error {
-	return c.stream.SetReadDeadline(t)
-}
-
-func (c *http3PacketConn) SetWriteDeadline(t time.Time) error {
-	return c.stream.SetWriteDeadline(t)
-}
-
-func (c *http3PacketConn) Close() error {
-	c.body.Close()
-	c.stream.CancelRead(0)
-	return c.stream.Close()
 }
 
 type http3Conn struct {
