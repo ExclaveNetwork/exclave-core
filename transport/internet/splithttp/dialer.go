@@ -259,8 +259,13 @@ func createHTTPClient(ctx context.Context, dest net.Destination, streamSettings 
 					quicConn, err := tr.DialEarly(detachedCtx, rawConn.RemoteAddr(), tlsCfg, cfg)
 					if err != nil {
 						rawConn.Close()
+						tr.Close()
 						return nil, err
 					}
+					context.AfterFunc(quicConn.Context(), func() {
+						rawConn.Close()
+						tr.Close()
+					})
 					return quicConn, nil
 				},
 			}

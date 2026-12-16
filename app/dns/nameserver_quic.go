@@ -128,15 +128,17 @@ func (s *QUICNameServer) Close() error {
 	s.closed = true
 	s.cleanup.Close()
 	s.pub.Close()
-	if s.connection != nil {
-		s.connection.CloseWithError(0, "")
-	}
-	if s.connectionPool != nil {
-		s.connectionPool.ResetConnections()
-	}
+	connection := s.connection
+	connectionPool := s.connectionPool
 	s.ips = nil
 	proxyman.UnRegisterInterfaceUpdateCallback(s.interfaceUpdateCallback)
 	s.Unlock()
+	if connectionPool != nil {
+		connectionPool.ResetConnections()
+	}
+	if connection != nil {
+		connection.CloseWithError(0, "")
+	}
 	return nil
 }
 

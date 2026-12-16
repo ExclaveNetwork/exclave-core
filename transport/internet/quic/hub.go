@@ -17,6 +17,7 @@ import (
 // Listener is an internet.Listener that listens for TCP connections.
 type Listener struct {
 	rawConn  net.PacketConn
+	tr       *quic.Transport
 	listener *quic.Listener
 	done     *done.Instance
 	addConn  internet.ConnHandler
@@ -79,6 +80,7 @@ func (l *Listener) Close() error {
 	l.done.Close()
 	l.listener.Close()
 	l.rawConn.Close()
+	l.tr.Close()
 	return nil
 }
 
@@ -118,7 +120,7 @@ func Listen(ctx context.Context, address net.Address, port net.Port, streamSetti
 		return nil, err
 	}
 
-	tr := quic.Transport{
+	tr := &quic.Transport{
 		Conn: conn,
 	}
 
@@ -129,14 +131,15 @@ func Listen(ctx context.Context, address net.Address, port net.Port, streamSetti
 	// V2Ray <= 5.54.0 sends ALPN h2 and http/1.1
 	qListener, err := tr.Listen(tlsConfig.GetTLSConfig(tls.WithNextProto("h3", "h2", "http/1.1")), quicConfig)
 	if err != nil {
-		tr.Close()
 		conn.Close()
+		tr.Close()
 		return nil, err
 	}
 
 	listener := &Listener{
 		done:     done.New(),
 		rawConn:  conn,
+		tr:       tr,
 		listener: qListener,
 		addConn:  handler,
 	}

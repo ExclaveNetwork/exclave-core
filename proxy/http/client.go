@@ -44,6 +44,7 @@ type Client struct {
 	policyManager      policy.Manager
 	h1SkipWaitForReply bool
 	transport          *http2.Transport
+	transportLock      sync.Mutex
 	cachedH2Mutex      sync.Mutex
 	cachedH2Conns      map[net.Destination]*list.List
 	connectUDP         bool
@@ -59,6 +60,10 @@ func (c *Client) Close() error {
 	cachedH2Conns := maps.Values(c.cachedH2Conns)
 	clear(c.cachedH2Conns)
 	c.cachedH2Mutex.Unlock()
+	c.transportLock.Lock()
+	transport := c.transport
+	c.transport = nil
+	c.transportLock.Unlock()
 	for cachedH2Conn := range cachedH2Conns {
 		for elem := cachedH2Conn.Front(); elem != nil; {
 			nextElem := elem.Next()
@@ -66,6 +71,9 @@ func (c *Client) Close() error {
 			cachedH2Conn.Remove(elem)
 			elem = nextElem
 		}
+	}
+	if transport != nil {
+		transport.CloseIdleConnections()
 	}
 	return nil
 }
@@ -88,11 +96,8 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Client, error) {
 		serverPicker:       protocol.NewRoundRobinServerPicker(serverList),
 		policyManager:      v.GetFeature(policy.ManagerType()).(policy.Manager),
 		h1SkipWaitForReply: config.H1SkipWaitForReply,
-		transport: &http2.Transport{
-			ReadIdleTimeout: time.Second * 15,
-		},
-		cachedH2Conns: make(map[net.Destination]*list.List),
-		connectUDP:    config.ConnectUdp,
+		cachedH2Conns:      make(map[net.Destination]*list.List),
+		connectUDP:         config.ConnectUdp,
 	}
 	if config.ConnectUdp && len(config.UriTemplate) > 0 {
 		var err error
@@ -484,7 +489,15 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, dest net.Destination, targ
 		}
 		return conn, mb, nil
 	case "h2":
-		cc, err := c.transport.NewClientConn(rawConn)
+		c.transportLock.Lock()
+		if c.transport == nil {
+			c.transport = &http2.Transport{
+				ReadIdleTimeout: time.Second * 15,
+			}
+		}
+		transport := c.transport
+		c.transportLock.Unlock()
+		cc, err := transport.NewClientConn(rawConn)
 		if err != nil {
 			rawConn.Close()
 			return nil, nil, err

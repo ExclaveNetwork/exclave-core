@@ -3,7 +3,6 @@ package quic
 import (
 	"context"
 	"maps"
-	"slices"
 	"sync"
 	"time"
 
@@ -70,19 +69,25 @@ func isActive(c *quic.Conn) bool {
 	}
 }
 
-func (c *clientConnections) removeInactiveConnections() {
-	c.conns = slices.DeleteFunc(c.conns, func(cc *connectionContext) bool {
-		if isActive(cc.conn) {
-			return false
+func (c *clientConnections) getInactiveConnections() []*connectionContext {
+	var conns []*connectionContext
+	for _, cc := range c.conns {
+		if !isActive(cc.conn) {
+			conns = append(conns, cc)
 		}
+	}
+	return conns
+}
+
+func (c *clientConnections) removeInactiveConnections(conns []*connectionContext) {
+	for _, cc := range conns {
 		if err := cc.conn.CloseWithError(0, ""); err != nil {
 			newError("failed to close connection").Base(err).WriteToLog()
 		}
 		if err := cc.rawConn.Close(); err != nil {
 			newError("failed to close raw connection").Base(err).WriteToLog()
 		}
-		return true
-	})
+	}
 }
 
 func (c *clientConnections) openStream(destAddr net.Addr) *interConn {
@@ -104,20 +109,22 @@ func (c *clientConnections) openStream(destAddr net.Addr) *interConn {
 
 func (c *clientConnections) cleanConnections() error {
 	c.access.Lock()
-	c.removeInactiveConnections()
+	conns := c.getInactiveConnections()
 	c.access.Unlock()
+	c.removeInactiveConnections(conns)
 	return nil
 }
 
 func (c *clientConnections) Close() error {
 	c.access.Lock()
-	for _, cc := range c.conns {
-		_ = cc.conn.CloseWithError(0, "")
-		_ = cc.rawConn.Close()
-	}
+	conns := c.conns
 	clear(c.conns)
 	_ = c.cleanup.Close()
 	c.access.Unlock()
+	for _, cc := range conns {
+		_ = cc.conn.CloseWithError(0, "")
+		_ = cc.rawConn.Close()
+	}
 	return nil
 }
 
@@ -153,10 +160,6 @@ func (c *clientConnections) openConnection(ctx context.Context, dest net.Destina
 		return conn, nil
 	}
 
-	c.access.Lock()
-	c.removeInactiveConnections()
-	c.access.Unlock()
-
 	newError("dialing QUIC to ", dest).WriteToLog()
 
 	detachedContext := core.ToBackgroundDetachedContext(ctx)
@@ -189,7 +192,7 @@ func (c *clientConnections) openConnection(ctx context.Context, dest net.Destina
 		return nil, err
 	}
 
-	tr := quic.Transport{
+	tr := &quic.Transport{
 		Conn: sysConn,
 	}
 
@@ -209,14 +212,21 @@ func (c *clientConnections) openConnection(ctx context.Context, dest net.Destina
 	tc, err := tlsConfig.GetTLSConfigWithContext(detachedContext, tls.WithDestination(dest), tls.WithNextProto("h3"))
 	if err != nil {
 		sysConn.Close()
+		tr.Close()
 		return nil, err
 	}
 
 	conn, err := tr.Dial(detachedContext, destAddr, tc, quicConfig)
 	if err != nil {
 		sysConn.Close()
+		tr.Close()
 		return nil, err
 	}
+
+	context.AfterFunc(conn.Context(), func() {
+		sysConn.Close()
+		tr.Close()
+	})
 
 	cc := &connectionContext{
 		conn:    conn,

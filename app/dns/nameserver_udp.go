@@ -138,14 +138,16 @@ func (s *ClassicNameServer) Close() error {
 	s.Lock()
 	s.cleanup.Close()
 	s.pub.Close()
-	if s.connectionPool != nil {
-		s.connectionPool.ResetConnections()
-	}
+	connectionPool := s.connectionPool
 	s.ips = nil
 	s.requests = nil
-	s.tcpServer.Close()
+	tcpServer := s.tcpServer
 	proxyman.UnRegisterInterfaceUpdateCallback(s.interfaceUpdateCallback)
 	s.Unlock()
+	if connectionPool != nil {
+		connectionPool.ResetConnections()
+	}
+	tcpServer.Close()
 	return nil
 }
 

@@ -116,28 +116,44 @@ func baseDOHNameServer(url *url.URL, prefix, protocol string, newHTTPClientFunc 
 		Execute:  s.Cleanup,
 	}
 	s.newHTTPClientFunc = newHTTPClientFunc
-	s.httpClient = s.newHTTPClientFunc()
 	s.interfaceUpdateCallback = proxyman.RegisterInterfaceUpdateCallback(s.interfaceUpdate)
 	return s
 }
 
 func (s *DoHNameServer) interfaceUpdate() {
 	s.Lock()
-	s.httpClient.CloseIdleConnections()
-	s.httpClient = s.newHTTPClientFunc()
+	httpClient := s.httpClient
 	s.Unlock()
+	if httpClient != nil {
+		if transportCloser, ok := httpClient.Transport.(io.Closer); ok {
+			// For http3.Transport
+			transportCloser.Close()
+		} else {
+			httpClient.CloseIdleConnections()
+		}
+	}
 }
 
 func (s *DoHNameServer) Close() error {
 	s.Lock()
 	s.cleanup.Close()
 	s.pub.Close()
-	if s.connectionPool != nil {
-		s.connectionPool.ResetConnections()
-	}
+	httpClient := s.httpClient
+	connectionPool := s.connectionPool
 	s.ips = nil
 	proxyman.UnRegisterInterfaceUpdateCallback(s.interfaceUpdateCallback)
 	s.Unlock()
+	if connectionPool != nil {
+		connectionPool.ResetConnections()
+	}
+	if httpClient != nil {
+		if transportCloser, ok := httpClient.Transport.(io.Closer); ok {
+			// For http3.Transport
+			transportCloser.Close()
+		} else {
+			httpClient.CloseIdleConnections()
+		}
+	}
 	return nil
 }
 
@@ -320,7 +336,13 @@ func (s *DoHNameServer) dohHTTPSContext(ctx context.Context, b []byte) ([]byte, 
 	req.Header.Add("Accept", "application/dns-message")
 	req.Header.Add("Content-Type", "application/dns-message")
 
-	resp, err := s.httpClient.Do(req.WithContext(ctx))
+	s.Lock()
+	if s.httpClient == nil {
+		s.httpClient = s.newHTTPClientFunc()
+	}
+	httpClient := s.httpClient
+	s.Unlock()
+	resp, err := httpClient.Do(req.WithContext(ctx))
 	if err != nil {
 		return nil, err
 	}

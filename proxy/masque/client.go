@@ -47,6 +47,7 @@ type Client struct {
 	serverAddr    net.Destination
 	policyManager policy.Manager
 	dns           dns.Client
+	transportLock sync.Mutex
 	h2Transport   *http2.Transport
 	h3Transport   *http3.Transport
 	mtu           int32
@@ -68,6 +69,12 @@ func (c *Client) Close() error {
 	tunnel := c.tunnel.Swap(nil)
 	h2ClientConn := c.h2ClientConn.Swap(nil)
 	h3ClientConn := c.h3ClientConn.Swap(nil)
+	c.transportLock.Lock()
+	h2Transport := c.h2Transport
+	h3Transport := c.h3Transport
+	c.h2Transport = nil
+	c.h3Transport = nil
+	c.transportLock.Unlock()
 	if tunnel != nil {
 		tunnel.close()
 	}
@@ -76,6 +83,12 @@ func (c *Client) Close() error {
 	}
 	if h3ClientConn != nil {
 		h3ClientConn.close()
+	}
+	if h2Transport != nil {
+		h2Transport.CloseIdleConnections()
+	}
+	if h3Transport != nil {
+		h3Transport.Close()
 	}
 	return nil
 }
@@ -104,11 +117,6 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Client, error) {
 	}
 	if c.mtu == 0 {
 		c.mtu = 1350
-	}
-	if config.Http3 {
-		c.h3Transport = &http3.Transport{EnableDatagrams: true}
-	} else {
-		c.h2Transport = &http2.Transport{ReadIdleTimeout: time.Second * 15}
 	}
 	if len(config.UriTemplate) == 0 {
 		c.reqURL = &url.URL{
@@ -339,7 +347,13 @@ func (c *Client) dialH1H2(ctx context.Context, dialer internet.Dialer) (*connect
 		}
 		switch nextProto {
 		case "h2":
-			cc, err := c.h2Transport.NewClientConn(rawConn)
+			c.transportLock.Lock()
+			if c.h2Transport == nil {
+				c.h2Transport = &http2.Transport{ReadIdleTimeout: time.Second * 15}
+			}
+			transport := c.h2Transport
+			c.transportLock.Unlock()
+			cc, err := transport.NewClientConn(rawConn)
 			if err != nil {
 				rawConn.Close()
 				return nil, nil, err
@@ -447,6 +461,11 @@ func (c *Client) dialH3(ctx context.Context, dialer internet.Dialer) (*connectip
 			rawConn.Close()
 			return nil, nil, err
 		}
+		c.transportLock.Lock()
+		if c.h3Transport == nil {
+			c.h3Transport = &http3.Transport{EnableDatagrams: true}
+		}
+		c.transportLock.Unlock()
 		h3ClientConn = &http3ClientConn{
 			ClientConn: c.h3Transport.NewClientConn(quicConn),
 			rawConn:    rawConn,

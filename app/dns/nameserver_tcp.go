@@ -107,11 +107,12 @@ func (s *TCPNameServer) Close() error {
 	s.Lock()
 	s.cleanup.Close()
 	s.pub.Close()
-	if s.connectionPool != nil {
-		s.connectionPool.ResetConnections()
-	}
+	connectionPool := s.connectionPool
 	s.ips = nil
 	s.Unlock()
+	if connectionPool != nil {
+		connectionPool.ResetConnections()
+	}
 	return nil
 }
 

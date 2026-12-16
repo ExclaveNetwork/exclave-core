@@ -40,7 +40,7 @@ type Client struct {
 	serverAddress net.Destination
 	config        *ClientConfig
 	policyManager policy.Manager
-	quicConfig    *quic.Config
+	transportLock sync.Mutex
 	transport     *http3.Transport
 	cachedConn    atomic.Pointer[http3ClientConn]
 	createLock    sync.Mutex
@@ -61,8 +61,15 @@ func (c *Client) Close() error {
 	c.ctx, c.cancel = context.WithCancel(context.Background())
 	c.ctxLock.Unlock()
 	cachedConn := c.cachedConn.Swap(nil)
+	c.transportLock.Lock()
+	transport := c.transport
+	c.transport = nil
+	c.transportLock.Unlock()
 	if cachedConn != nil {
 		cachedConn.close()
+	}
+	if transport != nil {
+		transport.Close()
 	}
 	return nil
 }
@@ -84,21 +91,11 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Client, error) {
 		Network: net.Network_UDP,
 	}
 	v := core.MustFromContext(ctx)
-	quicConfig := &quic.Config{
-		KeepAlivePeriod:      time.Second * 15,
-		HandshakeIdleTimeout: time.Second * 8,
-		EnableDatagrams:      config.ConnectUdp,
-	}
 	client := &Client{
 		serverAddress: serverAddress,
 		config:        config,
 		policyManager: v.GetFeature(policy.ManagerType()).(policy.Manager),
-		quicConfig:    quicConfig,
-		transport: &http3.Transport{
-			EnableDatagrams: config.ConnectUdp,
-			QUICConfig:      quicConfig,
-		},
-		connectUDP: config.ConnectUdp,
+		connectUDP:    config.ConnectUdp,
 	}
 	if config.ConnectUdp {
 		var err error
@@ -241,14 +238,24 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, target net.Destination, di
 			c.createLock.Unlock()
 			return nil, err
 		}
-		quicConn, err := quic.Dial(ctx, newQUICPacketConn(rawConn), rawConn.RemoteAddr(), tlsCfg, c.quicConfig)
+		quicConn, err := quic.Dial(ctx, newQUICPacketConn(rawConn), rawConn.RemoteAddr(), tlsCfg, &quic.Config{
+			KeepAlivePeriod:      time.Second * 15,
+			HandshakeIdleTimeout: time.Second * 8,
+			EnableDatagrams:      c.connectUDP,
+		})
 		if err != nil {
 			rawConn.Close()
 			c.createLock.Unlock()
 			return nil, err
 		}
+		c.transportLock.Lock()
+		if c.transport == nil {
+			c.transport = &http3.Transport{EnableDatagrams: c.connectUDP}
+		}
+		transport := c.transport
+		c.transportLock.Unlock()
 		clientConn = &http3ClientConn{
-			ClientConn: c.transport.NewClientConn(quicConn),
+			ClientConn: transport.NewClientConn(quicConn),
 			rawConn:    rawConn,
 		}
 		c.cachedConn.Store(clientConn)
