@@ -13,18 +13,18 @@ require (
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.1-1
 	github.com/exclavenetwork/reality v0.0.0-20261216062633-b7cde70246ae
 	github.com/exclavenetwork/sing-juicity v0.3.3
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261210203319-0e16fb9af0fd
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261220052938-ac2b5ab70bd1
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/golang/protobuf v1.5.4
 	github.com/google/go-cmp v0.7.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 	github.com/miekg/dns v1.1.74
 	github.com/pires/go-proxyproto v0.16.0
-	github.com/quic-go/quic-go v0.66.0
+	github.com/quic-go/quic-go v0.67.0
 	github.com/refraction-networking/utls v1.8.3-0.20261118233537-360383f893fb
 	github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6
 	github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3
-	github.com/sagernet/sing-quic v0.7.2-0.20261207120018-a512d1004402
+	github.com/sagernet/sing-quic v0.7.2-0.20261220001257-19a78b86559f
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
