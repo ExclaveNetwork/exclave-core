@@ -156,7 +156,6 @@ func SniffTLS(b []byte) (*SniffHeader, error) {
 	if len(b) < 5 {
 		return nil, common.ErrNoClue
 	}
-
 	if b[0] != 0x16 /* TLS Handshake */ {
 		return nil, errNotTLS
 	}
@@ -164,7 +163,9 @@ func SniffTLS(b []byte) (*SniffHeader, error) {
 		return nil, errNotTLS
 	}
 	headerLen := int(binary.BigEndian.Uint16(b[3:5]))
-
+	if headerLen == 0 {
+		return nil, errNotTLS
+	}
 	h := &SniffHeader{}
 	data := buf.NewWithSize(32767)
 	defer data.Release()
@@ -181,21 +182,16 @@ func SniffTLS(b []byte) (*SniffHeader, error) {
 			return nil, err
 		}
 		b = b[min(5+headerLen, len(b)):]
-
 		if len(b) < 5 {
 			return nil, protocol.ErrProtoNeedMoreData
 		}
-
 		if b[0] != 0x16 /* TLS Handshake */ {
 			return nil, errNotTLS
 		}
 		if !IsValidTLSVersion(b[1], b[2]) {
 			return nil, errNotTLS
 		}
-		headerLen := int(binary.BigEndian.Uint16(b[3:5]))
-		if headerLen == 0 || headerLen >= 16384 {
-			// Implementations MUST NOT send zero-length fragments
-			// The length MUST NOT exceed 2^14
+		if headerLen := int(binary.BigEndian.Uint16(b[3:5])); headerLen == 0 {
 			return nil, errNotTLS
 		}
 	}
