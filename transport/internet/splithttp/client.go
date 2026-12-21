@@ -38,7 +38,7 @@ type DefaultDialerClient struct {
 	closed          atomic.Bool
 	httpVersion     uint8
 	// pool of net.Conn, created using dialUploadConn
-	uploadRawPool  *sync.Pool
+	uploadRawPool  atomic.Pointer[sync.Pool]
 	dialUploadConn func(ctxInner context.Context) (net.Conn, error)
 }
 
@@ -48,6 +48,7 @@ func (c *DefaultDialerClient) IsClosed() bool {
 
 func (c *DefaultDialerClient) close() {
 	c.closed.Store(true)
+	c.uploadRawPool.Store(&sync.Pool{})
 	switch transport := c.client.Transport.(type) {
 	case *http3.Transport:
 		transport.Close()
@@ -162,9 +163,10 @@ func (c *DefaultDialerClient) PostPacket(ctx context.Context, url, sessionId, se
 
 		var uploadConn any
 		var h1UploadConn *H1Conn
+		uploadRawPool := c.uploadRawPool.Load()
 
 		for {
-			uploadConn = c.uploadRawPool.Get()
+			uploadConn = uploadRawPool.Get()
 			newConnection := uploadConn == nil
 			if newConnection {
 				newConn, err := c.dialUploadConn(context.WithoutCancel(ctx))
@@ -204,7 +206,7 @@ func (c *DefaultDialerClient) PostPacket(ctx context.Context, url, sessionId, se
 			}
 		}
 
-		c.uploadRawPool.Put(uploadConn)
+		uploadRawPool.Put(uploadConn)
 	}
 
 	return nil
