@@ -132,16 +132,28 @@ func decideHTTPVersion(tlsConfig *tls.Config, realityConfig *reality.Config) uin
 	if tlsConfig == nil {
 		return 1
 	}
-	if len(tlsConfig.NextProtocol) != 1 {
-		return 2
+	if len(tlsConfig.NextProtocol) == 1 {
+		switch tlsConfig.NextProtocol[0] {
+		case "http/1.1":
+			return 1
+		case "h3":
+			return 3
+		}
 	}
-	if tlsConfig.NextProtocol[0] == "http/1.1" {
-		return 1
+	return 0
+}
+
+func httpVersionName(version uint8) string {
+	switch version {
+	case 1:
+		return "1.1"
+	case 2:
+		return "2"
+	case 3:
+		return "3"
+	default:
+		return "auto"
 	}
-	if tlsConfig.NextProtocol[0] == "h3" {
-		return 3
-	}
-	return 2
 }
 
 func createHTTPClient(ctx context.Context, dest net.Destination, streamSettings *internet.MemoryStreamConfig) DialerClient {
@@ -315,7 +327,7 @@ func createHTTPClient(ctx context.Context, dest net.Destination, streamSettings 
 			IdleConnTimeout: connIdleTimeout,
 			ReadIdleTimeout: h2KeepalivePeriod,
 		}
-	default:
+	case 1:
 		httpDialContext := func(ctxInner context.Context, network string, addr string) (net.Conn, error) {
 			return dialContext(ctxInner)
 		}
@@ -327,6 +339,8 @@ func createHTTPClient(ctx context.Context, dest net.Destination, streamSettings 
 			// http.Client and our custom dial context.
 			DisableKeepAlives: true,
 		}
+	default:
+		transport = newALPNTransport(dialContext)
 	}
 
 	client := &DefaultDialerClient{
@@ -417,7 +431,7 @@ func Dial(ctx context.Context, dest net.Destination, streamSettings *internet.Me
 		}
 	}
 
-	newError(fmt.Sprintf("XHTTP is dialing to %s, mode %s, HTTP version %d, host %s", dest, mode, httpVersion, requestURL.Host)).AtInfo().WriteToLog(session.ExportIDToError(ctx))
+	newError(fmt.Sprintf("XHTTP is dialing to %s, mode %s, HTTP version %s, host %s", dest, mode, httpVersionName(httpVersion), requestURL.Host)).AtInfo().WriteToLog(session.ExportIDToError(ctx))
 
 	requestURLForDownload := requestURL
 	httpClientForDownload := httpClient
@@ -481,7 +495,7 @@ func Dial(ctx context.Context, dest net.Destination, streamSettings *internet.Me
 		if err != nil {
 			return nil, err
 		}
-		newError(fmt.Sprintf("XHTTP is downloading from %s, mode %s, HTTP version %d, host %s", destForDownload, "stream-down", httpVersionForDownload, requestURLForDownload.Host)).AtInfo().WriteToLog(session.ExportIDToError(ctx))
+		newError(fmt.Sprintf("XHTTP is downloading from %s, mode %s, HTTP version %s, host %s", destForDownload, "stream-down", httpVersionName(httpVersionForDownload), requestURLForDownload.Host)).AtInfo().WriteToLog(session.ExportIDToError(ctx))
 	}
 
 	if xmuxClient != nil {

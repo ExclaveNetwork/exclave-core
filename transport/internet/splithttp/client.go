@@ -55,6 +55,10 @@ func (c *DefaultDialerClient) close() {
 		transport.Close()
 	case *http2.Transport:
 		transport.CloseIdleConnections()
+	case *http.Transport:
+		transport.CloseIdleConnections()
+	case *alpnTransport:
+		transport.close()
 	default:
 		c.client.CloseIdleConnections()
 	}
@@ -123,7 +127,18 @@ func (c *DefaultDialerClient) PostPacket(ctx context.Context, url, sessionId, se
 	}
 	c.transportConfig.FillPacketRequest(req, sessionId, seqStr, payload)
 
-	if c.httpVersion != 1 {
+	isH1 := false
+	if c.httpVersion == 0 {
+		t := c.client.Transport.(*alpnTransport)
+		t.mu.Lock()
+		h2SupportState := t.h2SupportState
+		t.mu.Unlock()
+		isH1 = h2SupportState == h2Unsupported // if h2SupportState is h2SupportUnknown, just use c.client.Do(req)
+	} else {
+		isH1 = c.httpVersion == 1
+	}
+
+	if !isH1 {
 		resp, err := c.client.Do(req)
 		if err != nil {
 			c.close()
