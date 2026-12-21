@@ -60,8 +60,8 @@ github.com/exclavenetwork/reality v0.0.0-20261216062633-b7cde70246ae h1:kas9iXJm
 github.com/exclavenetwork/reality v0.0.0-20261216062633-b7cde70246ae/go.mod h1:Vw9ogDLxVam35GBYdcb2cdJGUabTIs/m0X8V6pDYYCI=
 github.com/exclavenetwork/sing-juicity v0.3.3 h1:EnJFOeIt9YEUOnqMT3MSQ53F+xWSrbB32WCbAojDOUk=
 github.com/exclavenetwork/sing-juicity v0.3.3/go.mod h1:6ShPI5F5+2gTWqT3TJufV7/1zPOKx2M5yy7a5GGzfeE=
-github.com/exclavenetwork/sing-shadowquic v0.0.0-20261220052938-ac2b5ab70bd1 h1:JgNVMFVa+g5+GRVPg4HHjFrNoVs2W3iC4AY0Zp54Jp4=
-github.com/exclavenetwork/sing-shadowquic v0.0.0-20261220052938-ac2b5ab70bd1/go.mod h1:VbX3ebGnEYVkJENmahSm3mwkuc2cE90kL9XPI4vIOKs=
+github.com/exclavenetwork/sing-shadowquic v0.0.0-20261221061334-c5c5f826f6ea h1:pOjEI4VncwmygLp/bF6HJt3D2UXzVyIQJCLjY0zZtZ0=
+github.com/exclavenetwork/sing-shadowquic v0.0.0-20261221061334-c5c5f826f6ea/go.mod h1:VbX3ebGnEYVkJENmahSm3mwkuc2cE90kL9XPI4vIOKs=
 github.com/fatih/color v1.7.0/go.mod h1:Zm6kSWBoL9eyXnKyktHP6abPY2pDugNf5KwzbycvMj4=
 github.com/fsnotify/fsnotify v1.4.7/go.mod h1:jwhsz4b93w/PPRr/qN1Yymfu8t87LnFCMoQvtojpjFo=
 github.com/fsnotify/fsnotify v1.4.9/go.mod h1:znqG4EE+3YCdAaPaxE2ZRY/06pZUdp0tY4IgpuI1SZQ=
@@ -223,8 +223,8 @@ github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6 h1:LAZcfYky0CCqfle
 github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6/go.mod h1:K3Owt3xPhHugvlnlPPxZJ/exXdaJfEPOTNorGk4AXjo=
 github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3 h1:CciNt4dsjWxj8KNmKC/eotdpWy47rUObcV6c//VepcU=
 github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3/go.mod h1:jricpwCOndDsTEM1TM3piJvhL/2Mm7OhLkm+JadJJ1Q=
-github.com/sagernet/sing-quic v0.7.2-0.20261220001257-19a78b86559f h1:oHA3O6/c48kcdpdTr2xRtEMTM2tQbAK7+FkTZvQH1HA=
-github.com/sagernet/sing-quic v0.7.2-0.20261220001257-19a78b86559f/go.mod h1:UosVu7aIq9mn6AFJrMRXLkAYDTF+W/iYXDsr9fJ4Xe4=
+github.com/sagernet/sing-quic v0.7.2-0.20261221014515-1a2916efde0d h1:LzXcMgtET/cc6jPUr8fRP6IwEn1ek7MC2fzjGvR49rw=
+github.com/sagernet/sing-quic v0.7.2-0.20261221014515-1a2916efde0d/go.mod h1:UosVu7aIq9mn6AFJrMRXLkAYDTF+W/iYXDsr9fJ4Xe4=
 github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e h1:ImucBgpuV9qsqlRRGOo72c7NvSPhxSKFmeh21grz1Rs=
 github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e/go.mod h1:lo7TWEMDcN5/h5B8S0ew+r78ZODn6SwVaFhvB6H+PTI=
 github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6 h1:tsAY2wJFtiHSz43b/xomPtZ1C0EIRWPyz40ihbVkBts=
@@ -270,8 +270,8 @@ github.com/xiang90/probing v0.0.0-20190116061207-43a291ad63a2/go.mod h1:UETIi67q
 github.com/xtaci/smux v1.5.15/go.mod h1:OMlQbT5vcgl2gb49mFkYo6SMf+zP3rcjcwQz7ZU7IGY=
 github.com/xtaci/smux v1.5.63 h1:8cNmpUGXZ2KLEYhmg6ekWDvJGR0WVaqFWfL2fpJc/+U=
 github.com/xtaci/smux v1.5.63/go.mod h1:iXG0QkHKuC3VhfJ6TkRx+tl0QfQs+TEzKT+ziIqjoqU=
-github.com/xtaci/xlib-go v1.0.8 h1:wYz5li+wZemcqwKSlDgRTr2AQcyUSY1ViNTqMM0I0EQ=
-github.com/xtaci/xlib-go v1.0.8/go.mod h1:5J4vrn7sMuGy9N/uhR1R4Ig0VhyVHss0pdnyzDIKGKo=
+github.com/xtaci/xlib-go v1.0.9 h1:RbM3NGNywJJDDIeZYabuWVF/EJHeDYberxNP2Lu7SZQ=
+github.com/xtaci/xlib-go v1.0.9/go.mod h1:5J4vrn7sMuGy9N/uhR1R4Ig0VhyVHss0pdnyzDIKGKo=
 github.com/xyproto/randomstring v1.0.5 h1:YtlWPoRdgMu3NZtP45drfy1GKoojuR7hmRcnhZqKjWU=
 github.com/xyproto/randomstring v1.0.5/go.mod h1:rgmS5DeNXLivK7YprL0pY+lTuhNQW3iGxZ18UQApw/E=
 github.com/yosida95/uritemplate/v3 v3.0.2 h1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=

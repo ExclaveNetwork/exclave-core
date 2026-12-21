@@ -13,7 +13,7 @@ require (
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.1-1
 	github.com/exclavenetwork/reality v0.0.0-20261216062633-b7cde70246ae
 	github.com/exclavenetwork/sing-juicity v0.3.3
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261220052938-ac2b5ab70bd1
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261221061334-c5c5f826f6ea
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/golang/protobuf v1.5.4
 	github.com/google/go-cmp v0.7.0
@@ -24,7 +24,7 @@ require (
 	github.com/refraction-networking/utls v1.8.3-0.20261118233537-360383f893fb
 	github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6
 	github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3
-	github.com/sagernet/sing-quic v0.7.2-0.20261220001257-19a78b86559f
+	github.com/sagernet/sing-quic v0.7.2-0.20261221014515-1a2916efde0d
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
@@ -69,7 +69,7 @@ require (
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
 	github.com/xtaci/smux v1.5.63 // indirect
-	github.com/xtaci/xlib-go v1.0.8 // indirect
+	github.com/xtaci/xlib-go v1.0.9 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20261218190411-d2ce13eaf1d9 // indirect
 	golang.org/x/text v0.45.0 // indirect
