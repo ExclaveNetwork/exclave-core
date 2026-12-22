@@ -39,7 +39,7 @@ func dialWebsocket(ctx context.Context, dest net.Destination, streamSettings *in
 	wsSettings := streamSettings.ProtocolSettings.(*Config)
 
 	dialer := &websocket.Dialer{
-		NetDial: func(network, addr string) (net.Conn, error) {
+		NetDialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			return internet.DialSystem(ctx, dest, streamSettings.SocketSettings)
 		},
 		ReadBufferSize:   4 * 1024,
@@ -58,7 +58,7 @@ func dialWebsocket(ctx context.Context, dest net.Destination, streamSettings *in
 		protocol = "wss"
 
 		dialer.NetDialTLSContext = func(ctx context.Context, network, addr string) (gonet.Conn, error) {
-			conn, err := dialer.NetDial(network, addr)
+			conn, err := dialer.NetDialContext(ctx, network, addr)
 			if err != nil {
 				return nil, newError("dial TLS connection failed").Base(err)
 			}
