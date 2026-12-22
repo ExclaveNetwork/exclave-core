@@ -30,6 +30,29 @@ func TestConnectionReadTimeout(t *testing.T) {
 	conn.Terminate()
 }
 
+func TestConnectionEmptySegment(t *testing.T) {
+	conn := NewConnection(ConnMetadata{Conversation: 1}, &KCPPacketWriter{
+		Writer: buf.DiscardBytes,
+	}, NoOpCloser(0), &Config{})
+	defer conn.Terminate()
+
+	var segments []Segment
+	for i, payload := range []string{"abc", "", "d"} {
+		seg := &DataSegment{Conv: 1, Number: uint32(i)}
+		seg.Data().WriteString(payload)
+		segments = append(segments, seg)
+	}
+	conn.Input(segments)
+
+	mb, err := conn.ReadMultiBuffer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := buf.Compact(mb).String(); s != "abcd" {
+		t.Error("unexpected payload: ", s)
+	}
+}
+
 func TestConnectionInterface(t *testing.T) {
 	_ = io.Writer(new(Connection))
 	_ = io.Reader(new(Connection))
