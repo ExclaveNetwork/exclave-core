@@ -1,6 +1,7 @@
 package splithttp
 
 import (
+	"math"
 	"math/rand"
 	"net/http"
 	"strconv"
@@ -8,18 +9,54 @@ import (
 	"time"
 )
 
+// Chrome and Firefox release every two weeks since September 2026, with a longer pause at the end of the year.
+// 16 days for a version and a week for the rollout never name one that is not out yet, up to 6 weeks more are for users that update late.
+func twoWeekVersion(version int, released, now time.Time, late float64) int {
+	days := int(now.Sub(released).Hours()/24) - 7 - int(math.Pow(late, 2)*42)
+	return version + max(days, 0)/16 // A device without a clock starts in the past
+}
+
 func chromeVersion() int {
 	rng := rand.New(rand.NewSource(0))
-	// Start from Chrome 144 released on 2026.1.13
-	releaseDate := time.Date(2026, 1, 13, 0, 0, 0, 0, time.UTC)
-	version := 144
-	now := time.Now()
-	// Each version has random 25-45 day interval
-	for releaseDate.Before(now) {
-		releaseDate = releaseDate.AddDate(0, 0, rng.Intn(21)+25)
-		version++
+	return twoWeekVersion(153, time.Date(2026, 9, 8, 0, 0, 0, 0, time.UTC), time.Now(), rng.Float64())
+}
+
+var safariMinorMap [25]int = [25]int{
+	0, 0, 0, 1, 1,
+	1, 2, 2, 2, 2, 3, 3, 3, 4, 4,
+	4, 5, 5, 5, 5, 5, 6, 6, 6, 6,
+}
+
+// The following version generators use deterministic generators, but with the distribution scaled by a curve.
+func curlVersion() string {
+	rng := rand.New(rand.NewSource(0))
+	// curl 8.0.0 was released on 20/03/2023.
+	var timeCurrent int64 = time.Now().Unix() / 86400
+	var timeStart int64 = time.Date(2023, 3, 20, 0, 0, 0, 0, time.UTC).Unix() / 86400
+	var timeDiff int = int((timeCurrent - timeStart - 60)) - int(math.Floor(math.Pow(rng.Float64(), 2)*165))
+	var minorValue int = int(timeDiff / 57) // The release cadence is actually 56.67 days.
+	return "8." + strconv.Itoa(minorValue) + ".0"
+}
+
+func firefoxVersion() int {
+	rng := rand.New(rand.NewSource(0))
+	return twoWeekVersion(155, time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC), time.Now(), rng.Float64())
+}
+
+func safariVersion() string {
+	rng := rand.New(rand.NewSource(0))
+	var anchoredTime time.Time = time.Now()
+	var releaseYear int = anchoredTime.Year()
+	var splitPoint time.Time = time.Date(releaseYear, 9, 23, 0, 0, 0, 0, time.UTC)
+	delayedDays := int(math.Floor(math.Pow(rng.Float64(), 3) * 75))
+	splitPoint = splitPoint.AddDate(0, 0, delayedDays)
+	if anchoredTime.Compare(splitPoint) < 0 {
+		releaseYear--
+		splitPoint = time.Date(releaseYear, 9, 23, 0, 0, 0, 0, time.UTC)
+		splitPoint = splitPoint.AddDate(0, 0, delayedDays)
 	}
-	return version - 1
+	minorVersion := safariMinorMap[(anchoredTime.Unix()-splitPoint.Unix())/1296000]
+	return strconv.Itoa(releaseYear-1999) + "." + strconv.Itoa(minorVersion)
 }
 
 // The full Chromium brand GREASE implementation
@@ -96,43 +133,74 @@ func getGreasedChUa(majorVersion int, forkName string) string {
 	return strings.Join(shuffledCh, ", ")
 }
 
-// It's better to pin on Firefox ESR releases, and there could be a Firefox ESR version generator later.
-// However, if the Firefox fingerprint in uTLS doesn't have its update cadence match that of Firefox ESR, then it's better to update the Firefox version manually instead every time a new major ESR release is available.
-var firefoxUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
-
 // The code below provides a coherent default browser user agent string based on a CPU-seeded PRNG.
-var (
-	anchoredChromeVersion = chromeVersion()
-	chromeUA              = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + strconv.Itoa(anchoredChromeVersion) + ".0.0.0 Safari/537.36"
-	chromeUACH            = getGreasedChUa(anchoredChromeVersion, "chrome")
-	msEdgeUA              = chromeUA + "Edg/" + strconv.Itoa(anchoredChromeVersion) + ".0.0.0"
-	msEdgeUACH            = getGreasedChUa(anchoredChromeVersion, "edge")
-)
+func curlUA() string {
+	return "curl/" + curlVersion()
+}
+
+func anchoredFirefoxVersion() string {
+	return strconv.Itoa(firefoxVersion())
+}
+
+func firefoxUA() string {
+	return "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:" + anchoredFirefoxVersion() + ".0) Gecko/20100101 Firefox/" + anchoredFirefoxVersion() + ".0"
+}
+
+func safariUA() string {
+	return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/" + safariVersion() + " Safari/605.1.15"
+}
+
+// Chromium browsers.
+func anchoredChromeVersion() int {
+	return chromeVersion()
+}
+
+func chromeUA() string {
+	return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + strconv.Itoa(anchoredChromeVersion()) + ".0.0.0 Safari/537.36"
+}
+
+func chromeUACH() string {
+	return getGreasedChUa(anchoredChromeVersion(), "chrome")
+}
+
+func msEdgeUA() string {
+	return chromeUA() + " Edg/" + strconv.Itoa(anchoredChromeVersion()) + ".0.0.0"
+}
+
+func msEdgeUACH() string {
+	return getGreasedChUa(anchoredChromeVersion(), "edge")
+}
 
 func applyMasqueradedHeaders(header http.Header, browser string, variant string) {
 	// Browser-specific.
 	switch browser {
 	case "chrome":
-		header["Sec-CH-UA"] = []string{chromeUACH}
+		header["Sec-CH-UA"] = []string{chromeUACH()}
 		header["Sec-CH-UA-Mobile"] = []string{"?0"}
 		header["Sec-CH-UA-Platform"] = []string{"\"Windows\""}
 		header["DNT"] = []string{"1"}
-		header.Set("User-Agent", chromeUA)
+		header.Set("User-Agent", chromeUA())
 		header.Set("Accept-Language", "en-US,en;q=0.9")
 	case "edge":
-		header["Sec-CH-UA"] = []string{msEdgeUACH}
+		header["Sec-CH-UA"] = []string{msEdgeUACH()}
 		header["Sec-CH-UA-Mobile"] = []string{"?0"}
 		header["Sec-CH-UA-Platform"] = []string{"\"Windows\""}
 		header["DNT"] = []string{"1"}
-		header.Set("User-Agent", msEdgeUA)
+		header.Set("User-Agent", msEdgeUA())
 		header.Set("Accept-Language", "en-US,en;q=0.9")
 	case "firefox":
-		header.Set("User-Agent", firefoxUA)
+		header.Set("User-Agent", firefoxUA())
 		header["DNT"] = []string{"1"}
 		header.Set("Accept-Language", "en-US,en;q=0.5")
+	case "safari":
+		header.Set("User-Agent", safariUA())
+		header.Set("Accept-Language", "en-US,en;q=0.9")
 	case "golang":
 		// Expose the default net/http header.
 		header.Del("User-Agent")
+		return
+	case "curl":
+		header.Set("User-Agent", curlUA())
 		return
 	}
 	// Context-specific.
@@ -149,18 +217,28 @@ func applyMasqueradedHeaders(header http.Header, browser string, variant string)
 			switch browser {
 			case "chrome", "edge":
 				header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7")
-			case "firefox":
+			case "firefox", "safari":
 				header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
 			}
 		}
 		header.Set("Sec-Fetch-Site", "none")
 		header.Set("Sec-Fetch-Mode", "navigate")
-		header.Set("Sec-Fetch-User", "?1")
+		switch browser {
+		case "safari":
+		default:
+			header.Set("Sec-Fetch-User", "?1")
+		}
 		header.Set("Sec-Fetch-Dest", "document")
 		header.Set("Priority", "u=0, i")
 	case "ws":
 		header.Set("Sec-Fetch-Mode", "websocket")
-		header.Set("Sec-Fetch-Dest", "empty")
+		switch browser {
+		case "safari":
+			// Safari is NOT web-compliant here!
+			header.Set("Sec-Fetch-Dest", "websocket")
+		default:
+			header.Set("Sec-Fetch-Dest", "empty")
+		}
 		header.Set("Sec-Fetch-Site", "same-origin")
 		if header.Get("Cache-Control") == "" {
 			header.Set("Cache-Control", "no-cache")
@@ -181,6 +259,8 @@ func applyMasqueradedHeaders(header http.Header, browser string, variant string)
 				header.Set("Priority", "u=1, i")
 			case "firefox":
 				header.Set("Priority", "u=4")
+			case "safari":
+				header.Set("Priority", "u=3, i")
 			}
 		}
 		if header.Get("Cache-Control") == "" {
@@ -206,8 +286,12 @@ func tryDefaultHeadersWith(header http.Header, variant string) {
 			applyMasqueradedHeaders(header, "chrome", variant)
 		case "firefox":
 			applyMasqueradedHeaders(header, "firefox", variant)
+		case "safari":
+			applyMasqueradedHeaders(header, "safari", variant)
 		case "edge":
 			applyMasqueradedHeaders(header, "edge", variant)
+		case "curl":
+			applyMasqueradedHeaders(header, "curl", variant)
 		case "golang":
 			applyMasqueradedHeaders(header, "golang", variant)
 		}
