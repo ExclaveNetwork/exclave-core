@@ -23,10 +23,10 @@ require (
 	github.com/quic-go/quic-go v0.67.0
 	github.com/refraction-networking/utls v1.8.3-0.20261118233537-360383f893fb
 	github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6
-	github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3
-	github.com/sagernet/sing-quic v0.7.2-0.20261221014515-1a2916efde0d
-	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e
-	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
+	github.com/sagernet/sing-mux v0.3.10-0.20261222105445-e0956bd0503b
+	github.com/sagernet/sing-quic v0.7.2-0.20261222105445-4e091c605615
+	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87
+	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261222105445-5a07ac6276e6
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
 	github.com/seiflotfy/cuckoofilter v0.0.0-20240715131351-a2f2c23f1771
 	github.com/stretchr/testify v1.12.1
@@ -43,7 +43,7 @@ require (
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
-	gvisor.dev/gvisor v0.0.0-20261214210023-6ef94a75066d
+	gvisor.dev/gvisor v0.0.0-20261222234450-bfa7da1ba69b
 	h12.io/socks v1.0.3
 	lukechampine.com/blake3 v1.5.3
 )
@@ -53,7 +53,7 @@ replace github.com/apernet/quic-go => github.com/exclavenetwork/apernet-quic-go 
 
 require (
 	github.com/andybalholm/brotli v1.3.0 // indirect
-	github.com/dgryski/go-metro v0.0.0-20261008173524-5059e0b1da03 // indirect
+	github.com/dgryski/go-metro v0.0.0-20261221200824-6a3bdc26b9cd // indirect
 	github.com/gofrs/uuid/v5 v5.5.1 // indirect
 	github.com/google/btree v1.1.3 // indirect
 	github.com/hashicorp/yamux v0.1.2 // indirect
@@ -71,9 +71,9 @@ require (
 	github.com/xtaci/smux v1.5.63 // indirect
 	github.com/xtaci/xlib-go v1.0.9 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/exp v0.0.0-20261218190411-d2ce13eaf1d9 // indirect
+	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5 // indirect
 )
