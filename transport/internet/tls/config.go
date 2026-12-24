@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/exclavenetwork/exclave-core/v5/common/errors"
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/protocol/tls/cert"
@@ -470,30 +472,5 @@ func ConfigFromStreamSettings(settings *internet.MemoryStreamConfig) *Config {
 }
 
 func (c *Config) Clone() *Config {
-	config := &Config{
-		AllowInsecure:                        c.AllowInsecure,
-		Certificate:                          c.Certificate,
-		ServerName:                           c.ServerName,
-		NextProtocol:                         c.NextProtocol,
-		DisableSystemRoot:                    c.DisableSystemRoot,
-		PinnedPeerCertificateChainSha256:     c.PinnedPeerCertificateChainSha256,
-		VerifyClientCertificate:              c.VerifyClientCertificate,
-		MinVersion:                           c.MinVersion,
-		MaxVersion:                           c.MaxVersion,
-		AllowInsecureIfPinnedPeerCertificate: c.AllowInsecureIfPinnedPeerCertificate,
-		Ciphersuites:                         c.Ciphersuites,
-		PinnedPeerCertificatePublicKeySha256: c.PinnedPeerCertificatePublicKeySha256,
-		PinnedPeerCertificateSha256:          c.PinnedPeerCertificateSha256,
-		ServerNameToVerify:                   c.ServerNameToVerify,
-		Ech:                                  c.Ech,
-	}
-	if c.Ech != nil {
-		config.Ech = &Config_ECH{
-			Enabled:     c.Ech.Enabled,
-			Config:      c.Ech.Config,
-			QueryDomain: c.Ech.QueryDomain,
-			Key:         c.Ech.Key,
-		}
-	}
-	return config
+	return proto.CloneOf(c)
 }
