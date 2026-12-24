@@ -12,14 +12,14 @@ import (
 )
 
 func PackMessage(msg *dns.Msg) (*buf.Buffer, error) {
-	buffer := buf.New()
-	rawBytes := buffer.Extend(buf.Size)
+	buffer := buf.NewWithSize(int32(msg.Len()))
+	rawBytes := buffer.Extend(buffer.Cap())
 	packed, err := msg.PackBuffer(rawBytes)
 	if err != nil {
 		buffer.Release()
 		return nil, err
 	}
-	if len(packed) <= buf.Size {
+	if len(packed) <= int(buffer.Cap()) {
 		buffer.Resize(0, int32(len(packed)))
 	} else {
 		buffer.Release()

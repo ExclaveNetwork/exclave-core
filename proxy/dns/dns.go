@@ -340,15 +340,15 @@ func (h *Handler) handleIPQuery(id uint16, qType uint16, domain string, writer d
 			})
 		}
 	}
-	b := buf.New()
-	rawBytes := b.Extend(buf.Size)
+	b := buf.NewWithSize(int32(message.Len()))
+	rawBytes := b.Extend(b.Cap())
 	msgBytes, err := message.PackBuffer(rawBytes)
 	if err != nil {
 		newError("pack message").Base(err).WriteToLog()
 		b.Release()
 		return
 	}
-	if len(msgBytes) <= buf.Size {
+	if len(msgBytes) <= int(b.Cap()) {
 		b.Resize(0, int32(len(msgBytes)))
 	} else {
 		b.Release()
@@ -367,15 +367,15 @@ func (h *Handler) handleDNSError(id uint16, rCode int, writer dns_proto.MessageW
 	message.RecursionAvailable = true
 	message.RecursionDesired = true
 	message.Response = true
-	b := buf.New()
-	rawBytes := b.Extend(buf.Size)
+	b := buf.NewWithSize(int32(message.Len()))
+	rawBytes := b.Extend(b.Cap())
 	msgBytes, err := message.PackBuffer(rawBytes)
 	if err != nil {
 		newError("pack message").Base(err).WriteToLog()
 		b.Release()
 		return
 	}
-	if len(msgBytes) <= buf.Size {
+	if len(msgBytes) <= int(b.Cap()) {
 		b.Resize(0, int32(len(msgBytes)))
 	} else {
 		b.Release()
