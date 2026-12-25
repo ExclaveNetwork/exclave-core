@@ -4,6 +4,7 @@ import (
 	"container/list"
 	"context"
 	"sync"
+	"sync/atomic"
 
 	sing_mux "github.com/sagernet/sing-mux"
 	"github.com/sagernet/sing/common/bufio"
@@ -75,7 +76,7 @@ type Handler struct {
 	dns                     dns.Client
 	fakedns                 dns.FakeDNSEngine
 	muxPacketEncoding       packetaddr.PacketAddrType
-	closed                  bool
+	closed                  atomic.Bool
 	transportEnvironment    environment.TransportEnvironment
 	connectionPool          *track.ConnectionPool
 	interfaceUpdateCallback *list.Element
@@ -379,7 +380,7 @@ func (h *Handler) Address() net.Address {
 
 // Dial implements internet.Dialer.
 func (h *Handler) Dial(ctx context.Context, dest net.Destination) (internet.Connection, error) {
-	if h.closed {
+	if h.closed.Load() {
 		return nil, newError("handler closed")
 	}
 	if h.senderSettings != nil {
@@ -546,12 +547,12 @@ func (h *Handler) interfaceUpdate() {
 	}
 	if h.mux != nil {
 		common.Close(h.mux)
-		h.mux.Picker = &mux.IncrementalWorkerPicker{
+		h.mux.ReplacePicker(&mux.IncrementalWorkerPicker{
 			Factory: mux.NewDialingWorkerFactory(h.ctx, h.proxy, h, mux.ClientStrategy{
 				MaxConcurrency: h.senderSettings.MultiplexSettings.Concurrency,
 				MaxConnection:  128,
 			}),
-		}
+		})
 	}
 	h.transportEnvironment.TransientStorage().Clear(h.ctx)
 }
@@ -562,7 +563,7 @@ func (h *Handler) ResetConnections() {
 
 // Close implements common.Closable.
 func (h *Handler) Close() error {
-	h.closed = true
+	h.closed.Store(true)
 	h.connectionPool.ResetConnections()
 
 	if h.mux != nil {

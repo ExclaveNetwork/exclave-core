@@ -6,6 +6,7 @@ import (
 	"container/list"
 	"context"
 	"sync"
+	"sync/atomic"
 
 	core "github.com/exclavenetwork/exclave-core/v5"
 	"github.com/exclavenetwork/exclave-core/v5/common"
@@ -25,10 +26,10 @@ type Router struct {
 	balancers      map[string]*Balancer
 	dns            dns.Client
 
-	closed   bool
+	closed   atomic.Bool
 	mu       sync.Mutex
 	taskList list.List
-	done     chan any
+	done     chan struct{}
 }
 
 // Route is an implementation of routing.Route.
@@ -76,7 +77,7 @@ func (r *Router) Init(ctx context.Context, config *Config, d dns.Client, ohm out
 		r.rules = append(r.rules, rr)
 	}
 
-	r.done = make(chan any)
+	r.done = make(chan struct{})
 
 	return nil
 }
@@ -108,7 +109,7 @@ func (r *Router) PickRoute(ctx routing.Context) (routing.Route, error) {
 }
 
 func (r *Router) pickRouteInternal(ctx routing.Context) (*Rule, routing.Context, error) {
-	if r.closed {
+	if r.closed.Load() {
 		return nil, nil, newError("router closed")
 	}
 	r.mu.Lock()
@@ -117,7 +118,7 @@ func (r *Router) pickRouteInternal(ctx routing.Context) (*Rule, routing.Context,
 	defer func() {
 		r.mu.Lock()
 		r.taskList.Remove(elem)
-		if r.taskList.Len() == 0 && r.closed {
+		if r.taskList.Len() == 0 && r.closed.Load() {
 			close(r.done)
 		}
 		r.mu.Unlock()
@@ -161,7 +162,7 @@ func (r *Router) Start() error {
 
 // Close implements common.Closable.
 func (r *Router) Close() error {
-	r.closed = true
+	r.closed.Store(true)
 	r.mu.Lock()
 	if r.taskList.Len() == 0 {
 		close(r.done)

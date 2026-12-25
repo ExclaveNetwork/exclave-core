@@ -22,12 +22,20 @@ import (
 
 type ClientManager struct {
 	Enabled bool // whether mux is enabled from user config
+	mu      sync.Mutex
 	Picker  WorkerPicker
 }
 
 func (m *ClientManager) Dispatch(ctx context.Context, link *transport.Link) error {
+	m.mu.Lock()
+	picker := m.Picker
+	m.mu.Unlock()
+	if picker == nil {
+		return newError("unable to find an available mux client").AtWarning()
+	}
+
 	for i := 0; i < 16; i++ {
-		worker, err := m.Picker.PickAvailable()
+		worker, err := picker.PickAvailable()
 		if err != nil {
 			return err
 		}
@@ -40,10 +48,19 @@ func (m *ClientManager) Dispatch(ctx context.Context, link *transport.Link) erro
 }
 
 func (m *ClientManager) Close() error {
-	if m.Picker != nil {
-		common.Close(m.Picker)
+	m.mu.Lock()
+	picker := m.Picker
+	m.mu.Unlock()
+	if picker != nil {
+		common.Close(picker)
 	}
 	return nil
+}
+
+func (m *ClientManager) ReplacePicker(picker WorkerPicker) {
+	m.mu.Lock()
+	m.Picker = picker
+	m.mu.Unlock()
 }
 
 type WorkerPicker interface {

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/crypto/ssh"
@@ -95,7 +96,7 @@ type Client struct {
 	create            sync.Mutex
 	hostKeyCallback   ssh.HostKeyCallback
 	keepaliveInterval uint32
-	closed            bool
+	closed            atomic.Bool
 }
 
 func (c *Client) Init(config *Config, policyManager policy.Manager) error {
@@ -223,7 +224,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 func (c *Client) connect(ctx context.Context, dialer internet.Dialer) (*sshClient, error) {
 	c.create.Lock()
 	defer c.create.Unlock()
-	if c.closed {
+	if c.closed.Load() {
 		return nil, newError("closed")
 	}
 	c.clientAccess.Lock()
@@ -293,7 +294,7 @@ func (c *Client) InterfaceUpdate() {
 }
 
 func (c *Client) Close() error {
-	c.closed = true
+	c.closed.Store(true)
 	c.clientAccess.Lock()
 	client := c.client
 	c.client = nil

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.zx2c4.com/wireguard/conn"
@@ -240,8 +241,8 @@ func (m *udpManager) feed(source net.Destination, dest net.Destination, data []b
 }
 
 func (m *udpManager) close(uc *udpConn) {
-	if !uc.closed {
-		uc.closed = true
+	closed := uc.closed.CompareAndSwap(false, true)
+	if !closed {
 		close(uc.queue)
 		delete(m.m, uc.source.NetAddr())
 	}
@@ -321,7 +322,7 @@ type udpConn struct {
 	dest      net.Destination
 	writeFunc func(payload []byte, src net.Destination, dst net.Destination) error
 	closeFunc func()
-	closed    bool
+	closed    atomic.Bool
 }
 
 func (c *udpConn) ReadMultiBuffer() (buf.MultiBuffer, error) {

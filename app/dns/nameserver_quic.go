@@ -501,29 +501,34 @@ func (s *QUICNameServer) getConnection(ctx context.Context) (*quic.Conn, error) 
 	defer s.connCreate.Unlock()
 
 	s.Lock()
-	if s.connection != nil {
-		if isActive(s.connection) && !s.closed {
-			defer s.Unlock()
-			return s.connection, nil
+	closed := s.closed
+	connection := s.connection
+	if connection != nil {
+		if isActive(connection) && !closed {
+			s.Unlock()
+			return connection, nil
 		}
-		_ = s.connection.CloseWithError(0, "")
 		s.connection = nil
 	}
 	s.Unlock()
+	if connection != nil {
+		connection.CloseWithError(0, "")
+	}
 
 	conn, err := s.openConnection(ctx)
 	if err != nil {
 		return nil, err
 	}
 	s.Lock()
-	if s.closed {
-		_ = conn.CloseWithError(0, "")
+	closed = s.closed
+	if !closed {
+		s.connection = conn
 		s.Unlock()
-		return nil, err
+		return conn, nil
 	}
-	s.connection = conn
 	s.Unlock()
-	return conn, nil
+	_ = conn.CloseWithError(0, "")
+	return nil, err
 }
 
 func (s *QUICNameServer) openConnection(ctx context.Context) (*quic.Conn, error) {

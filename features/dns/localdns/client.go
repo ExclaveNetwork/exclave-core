@@ -35,7 +35,7 @@ func SetLookupFunc(fn func(network, host string) ([]net.IP, error)) {
 		lookupFunc = defaultLookupFunc
 	} else {
 		lookupFunc = func(network, host string) (ips []net.IP, err error) {
-			done := make(chan any)
+			done := make(chan struct{})
 			go func() {
 				ips, err = fn(network, host)
 				close(done)
@@ -62,7 +62,7 @@ func SetRawQueryFunc(fn func(request []byte) ([]byte, error)) {
 		rawQueryFunc = defaultRawQueryFunc
 	} else {
 		rawQueryFunc = func(request []byte) (response []byte, err error) {
-			done := make(chan any)
+			done := make(chan struct{})
 			go func() {
 				response, err = fn(request)
 				close(done)
