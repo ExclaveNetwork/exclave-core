@@ -22,6 +22,7 @@ func NewLoggerWrapper(newErrorFunc func(values ...any) *errors.Error) *loggerWra
 }
 
 func (l *loggerWrapper) Trace(args ...any) {
+	l.newError(args...).AtDebug().WriteToLog()
 }
 
 func (l *loggerWrapper) Debug(args ...any) {
@@ -49,7 +50,7 @@ func (l *loggerWrapper) Panic(args ...any) {
 }
 
 func (l *loggerWrapper) TraceContext(ctx context.Context, args ...any) {
-	l.newError(args...).AtError().WriteToLog(session.ExportIDToError(ctx))
+	l.newError(args...).AtDebug().WriteToLog(session.ExportIDToError(ctx))
 }
 
 func (l *loggerWrapper) DebugContext(ctx context.Context, args ...any) {
