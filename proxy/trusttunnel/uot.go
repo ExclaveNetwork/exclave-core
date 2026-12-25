@@ -3,6 +3,7 @@ package trusttunnel
 import (
 	"bytes"
 	"encoding/binary"
+	"sync"
 
 	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
@@ -20,15 +21,17 @@ var (
 
 type uotReader struct {
 	net.Conn
-	dest   net.Destination
-	destIP net.Address
+	dest       net.Destination
+	destIP     net.Address
+	ipToDomain *sync.Map
 }
 
-func newUoTReader(conn net.Conn, dest net.Destination, destIP net.Address) *uotReader {
+func newUoTReader(conn net.Conn, dest net.Destination, destIP net.Address, ipToDomain *sync.Map) *uotReader {
 	return &uotReader{
-		Conn:   conn,
-		dest:   dest,
-		destIP: destIP,
+		Conn:       conn,
+		dest:       dest,
+		destIP:     destIP,
+		ipToDomain: ipToDomain,
 	}
 }
 
@@ -79,6 +82,8 @@ func (r *uotReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
 	// Payload
 	if dest.Address == r.destIP {
 		dest.Address = r.dest.Address
+	} else if domain, ok := r.ipToDomain.Load(dest.Address); ok {
+		dest.Address = domain.(net.Address)
 	}
 	payload.Endpoint = &dest
 	return buf.MultiBuffer{payload}, nil
@@ -86,19 +91,21 @@ func (r *uotReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
 
 type uotWriter struct {
 	net.Conn
-	dest     net.Destination
-	destIP   net.Address
-	appName  string
-	resolver func(domain string) (net.Address, error)
+	dest       net.Destination
+	destIP     net.Address
+	appName    string
+	resolver   func(domain string) (net.Address, error)
+	ipToDomain *sync.Map
 }
 
-func newUoTWriter(conn net.Conn, dest net.Destination, destIP net.Address, appName string, resolver func(domain string) (net.Address, error)) *uotWriter {
+func newUoTWriter(conn net.Conn, dest net.Destination, destIP net.Address, appName string, resolver func(domain string) (net.Address, error), ipToDomain *sync.Map) *uotWriter {
 	return &uotWriter{
-		Conn:     conn,
-		dest:     dest,
-		destIP:   destIP,
-		appName:  appName,
-		resolver: resolver,
+		Conn:       conn,
+		dest:       dest,
+		destIP:     destIP,
+		appName:    appName,
+		resolver:   resolver,
+		ipToDomain: ipToDomain,
 	}
 }
 
@@ -120,6 +127,7 @@ func (w *uotWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 					newError(err).AtError().WriteToLog()
 					continue
 				} else {
+					w.ipToDomain.LoadOrStore(ip, dest.Address)
 					dest.Address = ip
 				}
 			}

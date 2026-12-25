@@ -159,6 +159,11 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, p.Timeouts.ConnectionIdle)
 
+	var ipToDomain *sync.Map
+	if target.Network == net.Network_UDP {
+		ipToDomain = new(sync.Map)
+	}
+
 	requestFunc := func() error {
 		defer timer.SetTimeout(p.Timeouts.DownlinkOnly)
 		if target.Network == net.Network_UDP {
@@ -168,14 +173,14 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 			} else {
 				appName = defaultH2AppName
 			}
-			return buf.Copy(link.Reader, newUoTWriter(conn, target, targetIP, appName, c.resolver), buf.UpdateActivity(timer))
+			return buf.Copy(link.Reader, newUoTWriter(conn, target, targetIP, appName, c.resolver, ipToDomain), buf.UpdateActivity(timer))
 		}
 		return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 	}
 	responseFunc := func() error {
 		defer timer.SetTimeout(p.Timeouts.UplinkOnly)
 		if target.Network == net.Network_UDP {
-			return buf.Copy(newUoTReader(conn, target, targetIP), link.Writer, buf.UpdateActivity(timer))
+			return buf.Copy(newUoTReader(conn, target, targetIP, ipToDomain), link.Writer, buf.UpdateActivity(timer))
 		}
 		return buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer))
 	}

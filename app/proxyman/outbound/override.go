@@ -39,7 +39,7 @@ func (r *EndpointOverrideReader) ReadMultiBuffer() (buf.MultiBuffer, error) {
 		}
 		if r.fakedns != nil && r.usedFakeIPs != nil && b.Endpoint.Address.Family().IsIP() {
 			if domain := r.fakedns.GetDomainFromFakeDNS(b.Endpoint.Address); len(domain) > 0 {
-				r.usedFakeIPs.LoadOrStore(b.Endpoint.Address, true)
+				r.usedFakeIPs.LoadOrStore(b.Endpoint.Address, struct{}{})
 				b.Endpoint.Address = net.DomainAddress(domain)
 			}
 		}
@@ -115,7 +115,7 @@ func (r *EndpointOverrideReaderWithTimeout) ReadMultiBufferTimeout(timeout time.
 		}
 		if r.fakedns != nil && r.usedFakeIPs != nil && b.Endpoint.Address.Family().IsIP() {
 			if domain := r.fakedns.GetDomainFromFakeDNS(b.Endpoint.Address); len(domain) > 0 {
-				r.usedFakeIPs.LoadOrStore(b.Endpoint.Address, true)
+				r.usedFakeIPs.LoadOrStore(b.Endpoint.Address, struct{}{})
 				b.Endpoint.Address = net.DomainAddress(domain)
 			}
 		}

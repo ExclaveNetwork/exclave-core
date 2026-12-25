@@ -147,7 +147,13 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 
 	isPacketAddr := packetaddr.GetDestinationSubsetOf(destination)
 
-	ipToDomain := new(sync.Map)
+	var ipToDomain *sync.Map
+	switch {
+	case destination.Network == net.Network_TCP:
+	case redirect.Address != nil, redirect.Port != 0, isPacketAddr:
+	default:
+		ipToDomain = new(sync.Map)
+	}
 
 	requestDone := func() error {
 		defer timer.SetTimeout(plcy.Timeouts.DownlinkOnly)
