@@ -1,5 +1,3 @@
-//go:build darwin || linux || freebsd
-
 package singbridge
 
 import (
@@ -7,28 +5,28 @@ import (
 	"net"
 	"syscall"
 
-	"golang.org/x/sys/unix"
+	"golang.org/x/sys/windows"
 )
 
-const supportOOB = true
+const canConnect = true
 
 func connect(rawConn syscall.RawConn, addr *net.UDPAddr) error {
-	var sockaddr unix.Sockaddr
+	var sockaddr windows.Sockaddr
 	if addr.AddrPort().Addr().Is4() || addr.AddrPort().Addr().Is4In6() {
-		sockaddr = &unix.SockaddrInet4{
+		sockaddr = &windows.SockaddrInet4{
 			Port: addr.Port,
 			Addr: addr.AddrPort().Addr().As4(),
 		}
 	} else {
-		sockaddr = &unix.SockaddrInet6{
+		sockaddr = &windows.SockaddrInet6{
 			Port: addr.Port,
 			Addr: addr.AddrPort().Addr().As16(),
 		}
 	}
 	var innerErr error
 	outerErr := rawConn.Control(func(fd uintptr) {
-		if _, e := unix.Getpeername(int(fd)); errors.Is(e, unix.ENOTCONN) {
-			innerErr = unix.Connect(int(fd), sockaddr)
+		if _, e := windows.Getpeername(windows.Handle(fd)); errors.Is(e, windows.WSAENOTCONN) {
+			innerErr = windows.Connect(windows.Handle(fd), sockaddr)
 		}
 	})
 	if outerErr != nil {

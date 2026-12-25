@@ -52,19 +52,18 @@ func newQUICConnectPacketConn(conn net.Conn) net.Conn {
 		}
 		packetConn = iConn
 	default:
-		if !supportOOB {
-			return conn
-		}
 		if _, ok := conn.(syscall.Conn); !ok {
 			return conn
 		}
-		return &noSyscallConn{Conn: conn}
+		if !canConnect {
+			return &noSyscallConn{Conn: conn}
+		}
 	}
 	syscallConn, err := packetConn.(syscall.Conn).SyscallConn()
 	if err != nil {
 		return &noSyscallConn{Conn: conn}
 	}
-	if supportOOB {
+	if canConnect {
 		// https://github.com/SagerNet/quic-go/blob/acafdc7599d1238495def470f7077b3212903b1f/sys_conn_oob.go#L496
 		// connect() socket required
 		addr, ok := conn.RemoteAddr().(*net.UDPAddr)
