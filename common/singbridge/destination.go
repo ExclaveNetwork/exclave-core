@@ -19,16 +19,16 @@ func ToNetwork(networkString string) net.Network {
 }
 
 func ToDestination(socksaddr metadata.Socksaddr, network net.Network) net.Destination {
-	if socksaddr.IsIP() {
+	if socksaddr.IsDomain() {
 		return net.Destination{
 			Network: network,
-			Address: net.IPAddress(socksaddr.Addr.AsSlice()),
+			Address: net.DomainAddress(socksaddr.Fqdn),
 			Port:    net.Port(socksaddr.Port),
 		}
 	} else {
 		return net.Destination{
 			Network: network,
-			Address: net.DomainAddress(socksaddr.Fqdn),
+			Address: net.IPAddress(socksaddr.Addr.AsSlice()),
 			Port:    net.Port(socksaddr.Port),
 		}
 	}
