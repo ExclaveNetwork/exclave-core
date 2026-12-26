@@ -4,9 +4,6 @@ import (
 	"context"
 	"sync"
 	"time"
-
-	"github.com/exclavenetwork/exclave-core/v5/common"
-	"github.com/exclavenetwork/exclave-core/v5/common/task"
 )
 
 type ActivityUpdater interface {
@@ -14,69 +11,85 @@ type ActivityUpdater interface {
 }
 
 type ActivityTimer struct {
-	sync.RWMutex
-	updated   chan struct{}
-	checkTask *task.Periodic
-	onTimeout func()
+	mu        sync.Mutex
+	ctx       context.Context
+	cancel    context.CancelFunc
+	cancelled bool
+	timer     *time.Timer
+	timeout   time.Duration
+	start     time.Time
+	stop      func() bool
 }
 
 func (t *ActivityTimer) Update() {
-	select {
-	case t.updated <- struct{}{}:
-	default:
+	t.mu.Lock()
+	if t.cancelled || t.ctx.Err() != nil {
+		t.mu.Unlock()
+		return
+	}
+	t.start = time.Now()
+	t.timer.Reset(t.timeout)
+	t.mu.Unlock()
+}
+
+func (t *ActivityTimer) contextAfterFunc() {
+	t.mu.Lock()
+	if t.cancelled {
+		t.mu.Unlock()
+		return
+	}
+	t.cancelled = true
+	t.timer.Stop()
+	ctxErr := t.ctx.Err()
+	t.mu.Unlock()
+	if ctxErr == nil {
+		t.cancel()
 	}
 }
 
-func (t *ActivityTimer) check() error {
-	select {
-	case <-t.updated:
-	default:
-		t.finish()
+func (t *ActivityTimer) timerAfterFunc() {
+	t.mu.Lock()
+	if t.cancelled {
+		t.mu.Unlock()
+		return
 	}
-	return nil
-}
-
-func (t *ActivityTimer) finish() {
-	t.Lock()
-	defer t.Unlock()
-
-	if t.onTimeout != nil {
-		t.onTimeout()
-		t.onTimeout = nil
-	}
-	if t.checkTask != nil {
-		t.checkTask.Close()
-		t.checkTask = nil
+	t.cancelled = true
+	t.stop()
+	ctxErr := t.ctx.Err()
+	t.mu.Unlock()
+	if ctxErr == nil {
+		t.cancel()
 	}
 }
 
 func (t *ActivityTimer) SetTimeout(timeout time.Duration) {
-	if timeout == 0 {
-		t.finish()
+	if timeout == 0 { // backward compatibility
+		t.timerAfterFunc()
 		return
 	}
-
-	checkTask := &task.Periodic{
-		Interval: timeout,
-		Execute:  t.check,
+	t.mu.Lock()
+	if t.cancelled || t.ctx.Err() != nil {
+		t.mu.Unlock()
+		return
 	}
-
-	t.Lock()
-
-	if t.checkTask != nil {
-		t.checkTask.Close()
-	}
-	t.checkTask = checkTask
-	t.Update()
-	common.Must(checkTask.Start())
-	t.Unlock()
+	t.timer.Reset(timeout - time.Since(t.start))
+	t.timeout = timeout
+	t.mu.Unlock()
 }
 
 func CancelAfterInactivity(ctx context.Context, cancel context.CancelFunc, timeout time.Duration) *ActivityTimer {
-	timer := &ActivityTimer{
-		updated:   make(chan struct{}, 1),
-		onTimeout: cancel,
+	t := &ActivityTimer{
+		ctx:     ctx,
+		cancel:  cancel,
+		timeout: timeout,
+		start:   time.Now(),
 	}
-	timer.SetTimeout(timeout)
-	return timer
+	t.mu.Lock()
+	t.stop = context.AfterFunc(ctx, t.contextAfterFunc)
+	t.timer = time.AfterFunc(timeout, t.timerAfterFunc)
+	t.mu.Unlock()
+	if timeout == 0 { // backward compatibility
+		t.timerAfterFunc()
+	}
+	return t
 }
