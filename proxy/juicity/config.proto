@@ -17,4 +17,5 @@ message ClientConfig {
   uint32 port = 2;
   string uuid = 3;
   string password = 4;
+  uint32 level = 5;
 }

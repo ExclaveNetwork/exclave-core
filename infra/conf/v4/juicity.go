@@ -12,6 +12,7 @@ type JuicityClientConfig struct {
 	Port     uint16             `json:"port"`
 	UUID     string             `json:"uuid"`
 	Password string             `json:"password"`
+	Level    uint32             `json:"level"`
 }
 
 func (c *JuicityClientConfig) Build() (proto.Message, error) {
@@ -23,5 +24,6 @@ func (c *JuicityClientConfig) Build() (proto.Message, error) {
 		Port:     uint32(c.Port),
 		Uuid:     c.UUID,
 		Password: c.Password,
+		Level:    c.Level,
 	}, nil
 }

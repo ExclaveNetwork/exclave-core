@@ -22,10 +22,12 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/protocol"
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/singbridge"
 	"github.com/exclavenetwork/exclave-core/v5/common/task"
 	"github.com/exclavenetwork/exclave-core/v5/common/uuid"
 	features_inbound "github.com/exclavenetwork/exclave-core/v5/features/inbound"
+	"github.com/exclavenetwork/exclave-core/v5/features/policy"
 	"github.com/exclavenetwork/exclave-core/v5/features/routing"
 	"github.com/exclavenetwork/exclave-core/v5/proxy/sip003"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
@@ -38,9 +40,10 @@ func init() {
 }
 
 type RelayInbound struct {
-	networks     []net.Network
-	destinations []*RelayDestination
-	service      *shadowaead_2022.RelayService[int]
+	networks      []net.Network
+	destinations  []*RelayDestination
+	service       *shadowaead_2022.RelayService[int]
+	policyManager policy.Manager
 
 	tag            string
 	pluginTag      string
@@ -69,8 +72,9 @@ func NewRelayServer(ctx context.Context, config *RelayServerConfig) (*RelayInbou
 		}
 	}
 	inbound := &RelayInbound{
-		networks:     networks,
-		destinations: config.Destinations,
+		networks:      networks,
+		destinations:  config.Destinations,
+		policyManager: core.MustFromContext(ctx).GetFeature(policy.ManagerType()).(policy.Manager),
 	}
 	service, err := shadowaead_2022.NewRelayServiceWithPassword[int](config.Method, config.Key, udpTimeout, inbound)
 	if err != nil {
@@ -214,7 +218,7 @@ func (i *RelayInbound) NewConnection(ctx context.Context, conn net.Conn, metadat
 	user := i.destinations[userInt]
 	inbound.User = &protocol.MemoryUser{
 		Email: user.Email,
-		Level: uint32(user.Level),
+		Level: user.Level,
 	}
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   metadata.Source,
@@ -224,11 +228,17 @@ func (i *RelayInbound) NewConnection(ctx context.Context, conn net.Conn, metadat
 	})
 	newError("tunnelling request to tcp:", metadata.Destination).WriteToLog(session.ExportIDToError(ctx))
 	dispatcher := session.DispatcherFromContext(ctx)
+
+	policy := i.policyManager.ForLevel(user.Level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	link, err := dispatcher.Dispatch(ctx, singbridge.ToDestination(metadata.Destination, net.Network_TCP))
 	if err != nil {
 		return err
 	}
-	return singbridge.ReturnError(bufio.CopyConn(ctx, conn, singbridge.NewPipeConnWrapper(link)))
+	return singbridge.CopyConn(ctx, conn, singbridge.NewPipeConnWrapperWithTimer(link, timer))
 }
 
 func (i *RelayInbound) NewPacketConnection(ctx context.Context, conn N.PacketConn, metadata M.Metadata) error {
@@ -237,7 +247,7 @@ func (i *RelayInbound) NewPacketConnection(ctx context.Context, conn N.PacketCon
 	user := i.destinations[userInt]
 	inbound.User = &protocol.MemoryUser{
 		Email: user.Email,
-		Level: uint32(user.Level),
+		Level: user.Level,
 	}
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   metadata.Source,
@@ -248,11 +258,17 @@ func (i *RelayInbound) NewPacketConnection(ctx context.Context, conn N.PacketCon
 	newError("tunnelling request to udp:", metadata.Destination).WriteToLog(session.ExportIDToError(ctx))
 	dispatcher := session.DispatcherFromContext(ctx)
 	destination := singbridge.ToDestination(metadata.Destination, net.Network_UDP)
+
+	policy := i.policyManager.ForLevel(user.Level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	link, err := dispatcher.Dispatch(ctx, destination)
 	if err != nil {
 		return err
 	}
-	return singbridge.ReturnError(bufio.CopyPacketConn(ctx, conn, singbridge.NewPacketConnWrapper(link, destination)))
+	return singbridge.CopyPacketConn(ctx, conn, singbridge.NewPacketConnWrapperWithTimer(link, destination, timer))
 }
 
 func (i *RelayInbound) NewError(ctx context.Context, err error) {

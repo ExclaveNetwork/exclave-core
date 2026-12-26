@@ -24,6 +24,7 @@ message ClientConfig {
   string mode = 9;
   DomainStrategy domain_strategy = 10;
   string obfs_uri = 11;
+  uint32 level = 12;
 
   enum DomainStrategy {
     USE_IP = 0;

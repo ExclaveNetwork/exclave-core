@@ -309,11 +309,6 @@ func testHysteria2Official(t *testing.T, isUDP bool) {
 						{
 							Address: net.NewIPOrDomain(net.LocalHostIP),
 							Port:    uint32(serverPort),
-							User: []*protocol.User{
-								{
-									Account: serial.ToTypedMessage(&hysteria2.Account{}),
-								},
-							},
 						},
 					},
 				}),
@@ -438,11 +433,6 @@ func TestHysteria2OnTCP(t *testing.T) {
 						{
 							Address: net.NewIPOrDomain(net.LocalHostIP),
 							Port:    uint32(serverPort),
-							User: []*protocol.User{
-								{
-									Account: serial.ToTypedMessage(&hysteria2.Account{}),
-								},
-							},
 						},
 					},
 				}),

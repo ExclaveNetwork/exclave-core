@@ -23,7 +23,7 @@ type TrojanServerTarget struct {
 	Port     uint16             `json:"port"`
 	Password string             `json:"password"`
 	Email    string             `json:"email"`
-	Level    byte               `json:"level"`
+	Level    uint32             `json:"level"`
 }
 
 // TrojanClientConfig is configuration of trojan servers
@@ -55,7 +55,7 @@ func (c *TrojanClientConfig) Build() (proto.Message, error) {
 			Port:    uint32(rec.Port),
 			User: []*protocol.User{
 				{
-					Level:   uint32(rec.Level),
+					Level:   rec.Level,
 					Email:   rec.Email,
 					Account: serial.ToTypedMessage(account),
 				},
@@ -83,7 +83,7 @@ type TrojanInboundFallback struct {
 // TrojanUserConfig is user configuration
 type TrojanUserConfig struct {
 	Password string `json:"password"`
-	Level    byte   `json:"level"`
+	Level    uint32 `json:"level"`
 	Email    string `json:"email"`
 }
 
@@ -105,7 +105,7 @@ func (c *TrojanServerConfig) Build() (proto.Message, error) {
 		}
 
 		user.Email = rawUser.Email
-		user.Level = uint32(rawUser.Level)
+		user.Level = rawUser.Level
 		user.Account = serial.ToTypedMessage(account)
 		config.Users[idx] = user
 	}

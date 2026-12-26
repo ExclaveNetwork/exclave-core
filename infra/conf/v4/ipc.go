@@ -12,6 +12,6 @@ type IPCConfig struct {
 
 func (c *IPCConfig) Build() (proto.Message, error) {
 	return &ipc.ServerConfig{
-		Level: int32(c.Level),
+		Level: c.Level,
 	}, nil
 }

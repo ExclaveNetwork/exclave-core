@@ -137,7 +137,8 @@ func (s *Server) Process(ctx context.Context, network net.Network, conn internet
 }
 
 func (s *Server) handlerUDPPayload(ctx context.Context, conn internet.Connection, dispatcher routing.Dispatcher) error {
-	udpServer := udp.NewSplitDispatcher(dispatcher, func(ctx context.Context, packet *udp_proto.Packet) {
+	sessionPolicy := s.policyManager.ForLevel(s.user.Level)
+	udpServer := udp.NewSplitDispatcherWithTimeout(dispatcher, func(ctx context.Context, packet *udp_proto.Packet) {
 		var request *protocol.RequestHeader
 		request = protocol.RequestHeaderFromContext(ctx)
 		if request == nil {
@@ -160,7 +161,7 @@ func (s *Server) handlerUDPPayload(ctx context.Context, conn internet.Connection
 		defer data.Release()
 
 		conn.Write(data.Bytes())
-	})
+	}, sessionPolicy.Timeouts.ConnectionIdle)
 
 	inbound := session.InboundFromContext(ctx)
 	if inbound == nil {
@@ -169,47 +170,50 @@ func (s *Server) handlerUDPPayload(ctx context.Context, conn internet.Connection
 	inbound.User = s.user
 
 	reader := buf.NewPacketReader(conn)
-	for {
-		mpayload, err := reader.ReadMultiBuffer()
-		if err != nil {
-			break
-		}
 
-		for _, payload := range mpayload {
-			request, data, err := DecodeUDPPacket(s.user, payload, nil)
+	defer conn.Close()
+
+	return task.Run(ctx, func() error {
+		for {
+			mpayload, err := reader.ReadMultiBuffer()
 			if err != nil {
-				if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
-					newError("dropping invalid UDP packet from: ", inbound.Source).Base(err).WriteToLog(session.ExportIDToError(ctx))
-					log.Record(&log.AccessMessage{
+				return nil
+			}
+
+			for _, payload := range mpayload {
+				request, data, err := DecodeUDPPacket(s.user, payload, nil)
+				if err != nil {
+					if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
+						newError("dropping invalid UDP packet from: ", inbound.Source).Base(err).WriteToLog(session.ExportIDToError(ctx))
+						log.Record(&log.AccessMessage{
+							From:   inbound.Source,
+							To:     "",
+							Status: log.AccessRejected,
+							Reason: err,
+						})
+					}
+					payload.Release()
+					continue
+				}
+
+				currentPacketCtx := ctx
+				dest := request.Destination()
+				if inbound.Source.IsValid() {
+					currentPacketCtx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 						From:   inbound.Source,
-						To:     "",
-						Status: log.AccessRejected,
-						Reason: err,
+						To:     dest,
+						Status: log.AccessAccepted,
+						Reason: "",
+						Email:  request.User.Email,
 					})
 				}
-				payload.Release()
-				continue
-			}
+				newError("tunnelling request to ", dest).WriteToLog(session.ExportIDToError(currentPacketCtx))
 
-			currentPacketCtx := ctx
-			dest := request.Destination()
-			if inbound.Source.IsValid() {
-				currentPacketCtx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
-					From:   inbound.Source,
-					To:     dest,
-					Status: log.AccessAccepted,
-					Reason: "",
-					Email:  request.User.Email,
-				})
+				currentPacketCtx = protocol.ContextWithRequestHeader(currentPacketCtx, request)
+				udpServer.Dispatch(currentPacketCtx, dest, data)
 			}
-			newError("tunnelling request to ", dest).WriteToLog(session.ExportIDToError(currentPacketCtx))
-
-			currentPacketCtx = protocol.ContextWithRequestHeader(currentPacketCtx, request)
-			udpServer.Dispatch(currentPacketCtx, dest, data)
 		}
-	}
-
-	return nil
+	})
 }
 
 func (s *Server) handleConnection(ctx context.Context, conn internet.Connection, dispatcher routing.Dispatcher) error {

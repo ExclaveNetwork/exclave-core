@@ -156,6 +156,7 @@ type ClientConfig struct {
 	NumWorkers     int32                       `protobuf:"varint,5,opt,name=num_workers,json=numWorkers,proto3" json:"num_workers,omitempty"`
 	Reserved       []byte                      `protobuf:"bytes,6,opt,name=reserved,proto3" json:"reserved,omitempty"`
 	DomainStrategy ClientConfig_DomainStrategy `protobuf:"varint,7,opt,name=domain_strategy,json=domainStrategy,proto3,enum=exclave.core.proxy.wireguard.ClientConfig_DomainStrategy" json:"domain_strategy,omitempty"`
+	Level          uint32                      `protobuf:"varint,8,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -239,6 +240,13 @@ func (x *ClientConfig) GetDomainStrategy() ClientConfig_DomainStrategy {
 	return ClientConfig_USE_IP
 }
 
+func (x *ClientConfig) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 type ServerConfig struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SecretKey     string                 `protobuf:"bytes,1,opt,name=secret_key,json=secretKey,proto3" json:"secret_key,omitempty"`
@@ -246,6 +254,7 @@ type ServerConfig struct {
 	Peers         []*PeerConfig          `protobuf:"bytes,3,rep,name=peers,proto3" json:"peers,omitempty"`
 	Mtu           int32                  `protobuf:"varint,4,opt,name=mtu,proto3" json:"mtu,omitempty"`
 	NumWorkers    int32                  `protobuf:"varint,5,opt,name=num_workers,json=numWorkers,proto3" json:"num_workers,omitempty"`
+	Level         uint32                 `protobuf:"varint,6,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -315,6 +324,13 @@ func (x *ServerConfig) GetNumWorkers() int32 {
 	return 0
 }
 
+func (x *ServerConfig) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 var File_proxy_wireguard_config_proto protoreflect.FileDescriptor
 
 const file_proxy_wireguard_config_proto_rawDesc = "" +
@@ -329,7 +345,7 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"\n" +
 	"keep_alive\x18\x04 \x01(\rR\tkeepAlive\x12\x1f\n" +
 	"\vallowed_ips\x18\x05 \x03(\tR\n" +
-	"allowedIps\"\xad\x03\n" +
+	"allowedIps\"\xc3\x03\n" +
 	"\fClientConfig\x12\x1d\n" +
 	"\n" +
 	"secret_key\x18\x01 \x01(\tR\tsecretKey\x12\x18\n" +
@@ -339,7 +355,8 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"\vnum_workers\x18\x05 \x01(\x05R\n" +
 	"numWorkers\x12\x1a\n" +
 	"\breserved\x18\x06 \x01(\fR\breserved\x12b\n" +
-	"\x0fdomain_strategy\x18\a \x01(\x0e29.exclave.core.proxy.wireguard.ClientConfig.DomainStrategyR\x0edomainStrategy\"V\n" +
+	"\x0fdomain_strategy\x18\a \x01(\x0e29.exclave.core.proxy.wireguard.ClientConfig.DomainStrategyR\x0edomainStrategy\x12\x14\n" +
+	"\x05level\x18\b \x01(\rR\x05level\"V\n" +
 	"\x0eDomainStrategy\x12\n" +
 	"\n" +
 	"\x06USE_IP\x10\x00\x12\v\n" +
@@ -349,7 +366,7 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"PREFER_IP4\x10\x03\x12\x0e\n" +
 	"\n" +
 	"PREFER_IP6\x10\x04:\x19\x82\xb5\x18\x15\n" +
-	"\boutbound\x12\twireguard\"\xd4\x01\n" +
+	"\boutbound\x12\twireguard\"\xea\x01\n" +
 	"\fServerConfig\x12\x1d\n" +
 	"\n" +
 	"secret_key\x18\x01 \x01(\tR\tsecretKey\x12\x18\n" +
@@ -357,7 +374,8 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"\x05peers\x18\x03 \x03(\v2(.exclave.core.proxy.wireguard.PeerConfigR\x05peers\x12\x10\n" +
 	"\x03mtu\x18\x04 \x01(\x05R\x03mtu\x12\x1f\n" +
 	"\vnum_workers\x18\x05 \x01(\x05R\n" +
-	"numWorkers:\x18\x82\xb5\x18\x14\n" +
+	"numWorkers\x12\x14\n" +
+	"\x05level\x18\x06 \x01(\rR\x05level:\x18\x82\xb5\x18\x14\n" +
 	"\ainbound\x12\twireguardB\x94\x01\n" +
 	"6com.github.exclavenetwork.exclave.core.proxy.wireguardP\x01Z9github.com/exclavenetwork/exclave-core/v5/proxy/wireguard\xaa\x02\x1cExclave.Core.Proxy.WireGuardb\x06proto3"
 

@@ -21,6 +21,7 @@ type SnellClientConfig struct {
 	ObfsURI        string             `json:"obfsURI"`
 	Mode           string             `json:"mode"`
 	DomainStrategy string             `json:"domainStrategy"`
+	Level          uint32             `json:"level"`
 }
 
 func (c *SnellClientConfig) Build() (proto.Message, error) {
@@ -38,6 +39,7 @@ func (c *SnellClientConfig) Build() (proto.Message, error) {
 		ObfsHost: c.ObfsHost,
 		ObfsUri:  c.ObfsURI,
 		Mode:     c.Mode,
+		Level:    c.Level,
 	}
 	switch strings.ToLower(c.DomainStrategy) {
 	case "useip", "":

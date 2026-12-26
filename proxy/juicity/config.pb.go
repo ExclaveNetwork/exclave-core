@@ -23,6 +23,7 @@ type ClientConfig struct {
 	Port          uint32                 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
 	Uuid          string                 `protobuf:"bytes,3,opt,name=uuid,proto3" json:"uuid,omitempty"`
 	Password      string                 `protobuf:"bytes,4,opt,name=password,proto3" json:"password,omitempty"`
+	Level         uint32                 `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -85,16 +86,24 @@ func (x *ClientConfig) GetPassword() string {
 	return ""
 }
 
+func (x *ClientConfig) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 var File_proxy_juicity_config_proto protoreflect.FileDescriptor
 
 const file_proxy_juicity_config_proto_rawDesc = "" +
 	"\n" +
-	"\x1aproxy/juicity/config.proto\x12\x1aexclave.core.proxy.juicity\x1a common/protoext/extensions.proto\x1a\x18common/net/address.proto\"\xaa\x01\n" +
+	"\x1aproxy/juicity/config.proto\x12\x1aexclave.core.proxy.juicity\x1a common/protoext/extensions.proto\x1a\x18common/net/address.proto\"\xc0\x01\n" +
 	"\fClientConfig\x12=\n" +
 	"\aaddress\x18\x01 \x01(\v2#.exclave.core.common.net.IPOrDomainR\aaddress\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\rR\x04port\x12\x12\n" +
 	"\x04uuid\x18\x03 \x01(\tR\x04uuid\x12\x1a\n" +
-	"\bpassword\x18\x04 \x01(\tR\bpassword:\x17\x82\xb5\x18\x13\n" +
+	"\bpassword\x18\x04 \x01(\tR\bpassword\x12\x14\n" +
+	"\x05level\x18\x05 \x01(\rR\x05level:\x17\x82\xb5\x18\x13\n" +
 	"\boutbound\x12\ajuicityB\x8e\x01\n" +
 	"4com.github.exclavenetwork.exclave.core.proxy.juicityP\x01Z7github.com/exclavenetwork/exclave-core/v5/proxy/juicity\xaa\x02\x1aExclave.Core.Proxy.Juicityb\x06proto3"
 

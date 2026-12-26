@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 
 	sing_mux "github.com/sagernet/sing-mux"
-	"github.com/sagernet/sing/common/bufio"
 	"github.com/sagernet/sing/common/network"
 
 	core "github.com/exclavenetwork/exclave-core/v5"
@@ -332,7 +331,7 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
 				err.WriteToLog(session.ExportIDToError(ctx))
 				common.Interrupt(link.Writer)
 			}
-			err = singbridge.ReturnError(bufio.CopyConn(ctx, singbridge.NewPipeConnWrapper(link), conn))
+			err = singbridge.CopyConn(ctx, singbridge.NewPipeConnWrapper(link), conn)
 			if err != nil {
 				err := newError("failed to process smux outbound traffic").Base(err)
 				session.SubmitOutboundErrorToOriginator(ctx, err)
@@ -348,7 +347,7 @@ func (h *Handler) Dispatch(ctx context.Context, link *transport.Link) {
 				common.Interrupt(link.Writer)
 				return
 			}
-			err = singbridge.ReturnError(bufio.CopyPacketConn(ctx, singbridge.NewPacketConnWrapper(link, outbound.Target), packetConn.(network.PacketConn)))
+			err = singbridge.CopyPacketConn(ctx, singbridge.NewPacketConnWrapper(link, outbound.Target), packetConn.(network.PacketConn))
 			if err != nil {
 				err := newError("failed to process smux outbound traffic").Base(err)
 				session.SubmitOutboundErrorToOriginator(ctx, err)

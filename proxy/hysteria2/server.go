@@ -33,6 +33,7 @@ func init() {
 // Server is an inbound connection handler that handles messages in protocol.
 type Server struct {
 	policyManager policy.Manager
+	level         uint32
 }
 
 // NewServer creates a new inbound handler.
@@ -40,6 +41,7 @@ func NewServer(ctx context.Context, config *ServerConfig) (*Server, error) {
 	v := core.MustFromContext(ctx)
 	server := &Server{
 		policyManager: v.GetFeature(policy.ManagerType()).(policy.Manager),
+		level:         config.Level,
 	}
 	return server, nil
 }
@@ -99,7 +101,7 @@ func (s *Server) Process(ctx context.Context, network net.Network, conn internet
 	if inbound == nil {
 		panic("no inbound metadata")
 	}
-	sessionPolicy := s.policyManager.ForLevel(0)
+	sessionPolicy := s.policyManager.ForLevel(s.level)
 
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   conn.RemoteAddr(),
@@ -155,38 +157,45 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 }
 
 func (s *Server) handleUDPPayload(ctx context.Context, clientReader *PacketReader, clientWriter *PacketWriter, dispatcher routing.Dispatcher) error {
-	udpServer := udp.NewSplitDispatcher(dispatcher, func(ctx context.Context, packet *udp_proto.Packet) {
+	udpServer := udp.NewSplitDispatcherWithTimeout(dispatcher, func(ctx context.Context, packet *udp_proto.Packet) {
 		if err := clientWriter.WriteMultiBufferWithMetadata(buf.MultiBuffer{packet.Payload}, packet.Source); err != nil {
 			newError("failed to write response").Base(err).AtWarning().WriteToLog(session.ExportIDToError(ctx))
 		}
-	})
+	}, s.policyManager.ForLevel(s.level).Timeouts.ConnectionIdle)
 
 	inbound := session.InboundFromContext(ctx)
 
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-			mb, dest, err := clientReader.ReadMultiBufferWithMetadata()
-			if err != nil {
-				if errors.Cause(err) != io.EOF {
-					return newError("unexpected EOF").Base(err)
-				}
-				return nil
-			}
-			currentPacketCtx := ctx
-			currentPacketCtx = log.ContextWithAccessMessage(currentPacketCtx, &log.AccessMessage{
-				From:   inbound.Source,
-				To:     dest,
-				Status: log.AccessAccepted,
-				Reason: "",
-			})
-			newError("tunnelling request to ", dest).WriteToLog(session.ExportIDToError(ctx))
+	defer func() {
+		clientReader.HyConn.Close()
+		clientWriter.HyConn.Close()
+	}()
 
-			for _, b := range mb {
-				udpServer.Dispatch(currentPacketCtx, dest, b)
+	return task.Run(ctx, func() error {
+		for {
+			select {
+			case <-ctx.Done():
+				return nil
+			default:
+				mb, dest, err := clientReader.ReadMultiBufferWithMetadata()
+				if err != nil {
+					if errors.Cause(err) != io.EOF {
+						return newError("unexpected EOF").Base(err)
+					}
+					return nil
+				}
+				currentPacketCtx := ctx
+				currentPacketCtx = log.ContextWithAccessMessage(currentPacketCtx, &log.AccessMessage{
+					From:   inbound.Source,
+					To:     dest,
+					Status: log.AccessAccepted,
+					Reason: "",
+				})
+				newError("tunnelling request to ", dest).WriteToLog(session.ExportIDToError(ctx))
+
+				for _, b := range mb {
+					udpServer.Dispatch(currentPacketCtx, dest, b)
+				}
 			}
 		}
-	}
+	})
 }

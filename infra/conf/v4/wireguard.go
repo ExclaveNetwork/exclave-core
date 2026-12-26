@@ -50,6 +50,7 @@ type WireGuardClientConfig struct {
 	NumWorkers     int32                 `json:"workers"`
 	Reserved       []byte                `json:"reserved"`
 	DomainStrategy string                `json:"domainStrategy"`
+	Level          uint32                `json:"level"`
 }
 
 func (c *WireGuardClientConfig) Build() (proto.Message, error) {
@@ -96,6 +97,7 @@ func (c *WireGuardClientConfig) Build() (proto.Message, error) {
 	default:
 		return nil, newError("unsupported domain strategy: ", c.DomainStrategy)
 	}
+	config.Level = c.Level
 	return config, nil
 }
 
@@ -105,6 +107,7 @@ type WireGuardServerConfig struct {
 	Peers      []WireGuardPeerConfig `json:"peers"`
 	MTU        int32                 `json:"mtu"`
 	NumWorkers int32                 `json:"workers"`
+	Level      uint32                `json:"level"`
 }
 
 func (c *WireGuardServerConfig) Build() (proto.Message, error) {
@@ -133,6 +136,7 @@ func (c *WireGuardServerConfig) Build() (proto.Message, error) {
 	// these a fallback code in wireguard-go code,
 	// we don't need to process fallback manually
 	config.NumWorkers = c.NumWorkers
+	config.Level = c.Level
 	return config, nil
 }
 

@@ -17,6 +17,7 @@ type ShadowQUICClientConfig struct {
 	ZeroRTTHandshake  bool               `json:"zeroRTTHandshake"`
 	ServerName        string             `json:"serverName"`
 	ALPN              []string           `json:"alpn"`
+	Level             uint32             `json:"level"`
 }
 
 func (c *ShadowQUICClientConfig) Build() (proto.Message, error) {
@@ -33,5 +34,6 @@ func (c *ShadowQUICClientConfig) Build() (proto.Message, error) {
 		ZeroRttHandshake:  c.ZeroRTTHandshake,
 		ServerName:        c.ServerName,
 		Alpn:              c.ALPN,
+		Level:             c.Level,
 	}, nil
 }

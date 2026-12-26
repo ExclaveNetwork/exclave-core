@@ -66,14 +66,14 @@ type FeaturesConfig struct {
 
 type VMessDefaultConfig struct {
 	AlterIDs uint16 `json:"alterId"`
-	Level    byte   `json:"level"`
+	Level    uint32 `json:"level"`
 }
 
 // Build implements Buildable
 func (c *VMessDefaultConfig) Build() *inbound.DefaultConfig {
 	config := new(inbound.DefaultConfig)
 	config.AlterId = uint32(c.AlterIDs)
-	config.Level = uint32(c.Level)
+	config.Level = c.Level
 	return config
 }
 

@@ -18,7 +18,7 @@ const (
 
 type ServerConfig struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Level         int32                  `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`
+	Level         uint32                 `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -53,7 +53,7 @@ func (*ServerConfig) Descriptor() ([]byte, []int) {
 	return file_proxy_ipc_config_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ServerConfig) GetLevel() int32 {
+func (x *ServerConfig) GetLevel() uint32 {
 	if x != nil {
 		return x.Level
 	}
@@ -66,7 +66,7 @@ const file_proxy_ipc_config_proto_rawDesc = "" +
 	"\n" +
 	"\x16proxy/ipc/config.proto\x12\x16exclave.core.proxy.ipc\x1a common/protoext/extensions.proto\"8\n" +
 	"\fServerConfig\x12\x14\n" +
-	"\x05level\x18\x01 \x01(\x05R\x05level:\x12\x82\xb5\x18\x0e\n" +
+	"\x05level\x18\x01 \x01(\rR\x05level:\x12\x82\xb5\x18\x0e\n" +
 	"\ainbound\x12\x03ipcB\x82\x01\n" +
 	"0com.github.exclavenetwork.exclave.core.proxy.ipcP\x01Z3github.com/exclavenetwork/exclave-core/v5/proxy/ipc\xaa\x02\x16Exclave.Core.Proxy.IPCb\x06proto3"
 

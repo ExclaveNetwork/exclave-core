@@ -27,6 +27,7 @@ var _ proxy.Outbound = (*Client)(nil)
 type Client struct {
 	serverPicker  protocol.ServerPicker
 	policyManager policy.Manager
+	level         uint32
 }
 
 // NewClient create a new client.
@@ -47,6 +48,7 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Client, error) {
 	client := &Client{
 		serverPicker:  protocol.NewRoundRobinServerPicker(serverList),
 		policyManager: v.GetFeature(policy.ManagerType()).(policy.Manager),
+		level:         config.Level,
 	}
 	return client, nil
 }
@@ -83,12 +85,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		return newError(hyTransport.CanNotUseUDPExtension)
 	}
 
-	user := server.PickUser()
-	userLevel := uint32(0)
-	if user != nil {
-		userLevel = user.Level
-	}
-	sessionPolicy := c.policyManager.ForLevel(userLevel)
+	sessionPolicy := c.policyManager.ForLevel(c.level)
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
 

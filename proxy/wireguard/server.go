@@ -23,6 +23,7 @@ type Server struct {
 	bind          *netBindServer
 	dispatcher    routing.Dispatcher
 	policyManager policy.Manager
+	level         uint32
 }
 
 func NewServer(ctx context.Context, conf *ServerConfig) (*Server, error) {
@@ -39,6 +40,7 @@ func NewServer(ctx context.Context, conf *ServerConfig) (*Server, error) {
 			},
 		},
 		policyManager: v.GetFeature(policy.ManagerType()).(policy.Manager),
+		level:         conf.Level,
 	}
 	tun, err := createTun(addresses, int(conf.Mtu), server.forwardConnection)
 	if err != nil {
@@ -134,7 +136,7 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 	ctx = subContextFromMuxInbound(ctx)
 
 	inbound.Source = net.DestinationFromAddr(conn.RemoteAddr())
-	plcy := s.policyManager.ForLevel(0)
+	plcy := s.policyManager.ForLevel(s.level)
 	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
 
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{

@@ -88,7 +88,7 @@ func (c *sshClient) Close() error {
 
 type Client struct {
 	config            *Config
-	sessionPolicy     policy.Session
+	policyManager     policy.Manager
 	server            net.Destination
 	client            *sshClient
 	clientAccess      sync.Mutex
@@ -101,7 +101,7 @@ type Client struct {
 
 func (c *Client) Init(config *Config, policyManager policy.Manager) error {
 	c.config = config
-	c.sessionPolicy = policyManager.ForLevel(config.UserLevel)
+	c.policyManager = policyManager
 	c.server = net.Destination{
 		Network: net.Network_TCP,
 		Address: config.Address.AsAddress(),
@@ -206,13 +206,14 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	defer conn.Close()
 
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, c.sessionPolicy.Timeouts.ConnectionIdle)
+	sessionPolicy := c.policyManager.ForLevel(c.config.UserLevel)
+	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
 
 	if err := task.Run(ctx, func() error {
-		defer timer.SetTimeout(c.sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
 		return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 	}, func() error {
-		defer timer.SetTimeout(c.sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
 		return buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer))
 	}); err != nil {
 		return newError("connection ends").Base(err)

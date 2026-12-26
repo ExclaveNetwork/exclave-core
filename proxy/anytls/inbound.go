@@ -10,18 +10,20 @@ import (
 	anytls "github.com/anytls/sing-anytls"
 	"github.com/anytls/sing-anytls/padding"
 	"github.com/sagernet/sing/common/auth"
-	"github.com/sagernet/sing/common/bufio"
 	"github.com/sagernet/sing/common/metadata"
 	"github.com/sagernet/sing/common/network"
 	"github.com/sagernet/sing/common/uot"
 
+	core "github.com/exclavenetwork/exclave-core/v5"
 	"github.com/exclavenetwork/exclave-core/v5/common"
 	"github.com/exclavenetwork/exclave-core/v5/common/log"
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/protocol"
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/singbridge"
 	"github.com/exclavenetwork/exclave-core/v5/common/uuid"
+	"github.com/exclavenetwork/exclave-core/v5/features/policy"
 	"github.com/exclavenetwork/exclave-core/v5/features/routing"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
 )
@@ -36,12 +38,15 @@ var _ network.TCPConnectionHandlerEx = (*Inbound)(nil)
 
 type Inbound struct {
 	sync.Mutex
-	users   []*User
-	service *anytls.Service
+	users         []*User
+	service       *anytls.Service
+	policyManager policy.Manager
 }
 
 func NewServer(ctx context.Context, config *ServerConfig) (*Inbound, error) {
-	inbound := &Inbound{}
+	inbound := &Inbound{
+		policyManager: core.MustFromContext(ctx).GetFeature(policy.ManagerType()).(policy.Manager),
+	}
 	paddingScheme := padding.DefaultPaddingScheme
 	if len(config.PaddingScheme) > 0 {
 		paddingScheme = []byte(strings.Join(config.PaddingScheme, "\n"))
@@ -122,7 +127,7 @@ func (i *Inbound) handleTCP(ctx context.Context, conn net.Conn, source metadata.
 	user := i.users[userInt]
 	inbound.User = &protocol.MemoryUser{
 		Email: user.Email,
-		Level: uint32(user.Level),
+		Level: user.Level,
 	}
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   source,
@@ -132,11 +137,17 @@ func (i *Inbound) handleTCP(ctx context.Context, conn net.Conn, source metadata.
 	})
 	newError("tunnelling request to tcp:", destination).WriteToLog(session.ExportIDToError(ctx))
 	dispatcher := session.DispatcherFromContext(ctx)
+
+	policy := i.policyManager.ForLevel(user.Level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	link, err := dispatcher.Dispatch(ctx, singbridge.ToDestination(destination, net.Network_TCP))
 	if err != nil {
 		return err
 	}
-	return singbridge.ReturnError(bufio.CopyConn(ctx, conn, singbridge.NewPipeConnWrapper(link)))
+	return singbridge.CopyConn(ctx, conn, singbridge.NewPipeConnWrapperWithTimer(link, timer))
 }
 
 func (i *Inbound) handleUDP(ctx context.Context, conn network.PacketConn, source metadata.Socksaddr, destination metadata.Socksaddr) error {
@@ -145,7 +156,7 @@ func (i *Inbound) handleUDP(ctx context.Context, conn network.PacketConn, source
 	user := i.users[idx]
 	inbound.User = &protocol.MemoryUser{
 		Email: user.Email,
-		Level: uint32(user.Level),
+		Level: user.Level,
 	}
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   source,
@@ -155,11 +166,17 @@ func (i *Inbound) handleUDP(ctx context.Context, conn network.PacketConn, source
 	})
 	newError("tunnelling request to udp:", destination).WriteToLog(session.ExportIDToError(ctx))
 	dispatcher := session.DispatcherFromContext(ctx)
+
+	policy := i.policyManager.ForLevel(user.Level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	link, err := dispatcher.Dispatch(ctx, singbridge.ToDestination(destination, net.Network_UDP))
 	if err != nil {
 		return err
 	}
-	return singbridge.ReturnError(bufio.CopyPacketConn(ctx, conn, singbridge.NewPacketConnWrapper(link, singbridge.ToDestination(destination, net.Network_UDP))))
+	return singbridge.CopyPacketConn(ctx, conn, singbridge.NewPacketConnWrapperWithTimer(link, singbridge.ToDestination(destination, net.Network_UDP), timer))
 }
 
 // AddUser implements proxy.UserManager.AddUser().

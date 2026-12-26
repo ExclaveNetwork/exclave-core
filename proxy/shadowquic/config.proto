@@ -22,4 +22,5 @@ message ClientConfig {
   bool zero_rtt_handshake = 7;
   string server_name = 8;
   repeated string alpn = 9;
+  uint32 level = 10;
 }

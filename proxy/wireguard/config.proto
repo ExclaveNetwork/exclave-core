@@ -35,6 +35,7 @@ message ClientConfig {
   int32 num_workers = 5;
   bytes reserved = 6;
   DomainStrategy domain_strategy = 7;
+  uint32 level = 8;
 }
 
 message ServerConfig {
@@ -46,4 +47,5 @@ message ServerConfig {
   repeated PeerConfig peers = 3;
   int32 mtu = 4;
   int32 num_workers = 5;
+  uint32 level = 6;
 }

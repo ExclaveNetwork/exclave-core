@@ -165,9 +165,9 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 
 	newError("tunneling request to ", dest, " via ", c.serverAddr.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
 
-	sessionPolicy := c.policyManager.ForLevel(c.config.Level)
+	policy := c.policyManager.ForLevel(c.config.Level)
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
 
 	originalDest := dest
 	if dest.Address.Family().IsDomain() {
@@ -195,11 +195,11 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		}
 		defer conn.Close()
 		requestFunc = func() error {
-			defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+			defer timer.SetTimeout(policy.Timeouts.DownlinkOnly)
 			return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 		}
 		responseFunc = func() error {
-			defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+			defer timer.SetTimeout(policy.Timeouts.UplinkOnly)
 			return buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer))
 		}
 	} else {
@@ -210,11 +210,11 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		defer conn.Close()
 		packetReaderWriter := newPacketReaderWriter(conn, originalDest, dest, c.dns, c.config.DomainStrategy, tunnel.tun.hasV4, tunnel.tun.hasV6)
 		requestFunc = func() error {
-			defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+			defer timer.SetTimeout(policy.Timeouts.DownlinkOnly)
 			return buf.Copy(link.Reader, packetReaderWriter, buf.UpdateActivity(timer))
 		}
 		responseFunc = func() error {
-			defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+			defer timer.SetTimeout(policy.Timeouts.UplinkOnly)
 			return buf.Copy(packetReaderWriter, link.Writer, buf.UpdateActivity(timer))
 		}
 	}

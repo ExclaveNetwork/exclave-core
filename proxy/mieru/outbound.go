@@ -149,9 +149,9 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 		}
 	}
 
-	sessionPolicy := o.policyManager.ForLevel(o.config.Level)
+	policy := o.policyManager.ForLevel(o.config.Level)
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
 
 	conn, err := client.DialContext(ctx, addr)
 	if err != nil {
@@ -171,10 +171,10 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 	}
 
 	if err := task.Run(ctx, func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(policy.Timeouts.DownlinkOnly)
 		return buf.Copy(link.Reader, writer, buf.UpdateActivity(timer))
 	}, func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(policy.Timeouts.UplinkOnly)
 		return buf.Copy(reader, link.Writer, buf.UpdateActivity(timer))
 	}); err != nil {
 		return newError("connection ends").Base(err)

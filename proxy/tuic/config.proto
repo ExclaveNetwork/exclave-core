@@ -23,4 +23,5 @@ message ClientConfig {
   uint32 heartbeat = 8;
   bool udp_over_stream = 9;
   reserved 10;
+  uint32 level = 11;
 }

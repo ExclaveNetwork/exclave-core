@@ -57,7 +57,7 @@ type Handler struct {
 	ipv6Lookup      feature_dns.IPv6Lookup
 	ownLinkVerifier ownLinkVerifier
 	server          net.Destination
-	timeout         time.Duration
+	policyManager   policy.Manager
 
 	config *Config
 
@@ -72,7 +72,7 @@ func (h *Handler) Init(config *Config, dnsClient feature_dns.Client, policyManag
 		dnsClient = clientWithFakeDNS.AsFakeDNSClient()
 	}
 	h.client = dnsClient
-	h.timeout = policyManager.ForLevel(config.UserLevel).Timeouts.ConnectionIdle
+	h.policyManager = policyManager
 
 	if ipv4lookup, ok := dnsClient.(feature_dns.IPv4Lookup); ok {
 		h.ipv4Lookup = ipv4lookup
@@ -193,7 +193,9 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, d internet.
 	}
 
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, h.timeout)
+	policy := h.policyManager.ForLevel(h.config.UserLevel)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	request := func() error {
 		defer conn.Close()

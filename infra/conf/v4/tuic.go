@@ -17,6 +17,7 @@ type TuicClientConfig struct {
 	Heartbeat         uint32             `json:"heartbeat"`
 	ZeroRTTHandshake  bool               `json:"zeroRTTHandshake"`
 	UDPOverStream     bool               `json:"udpOverStream"`
+	Level             uint32             `json:"level"`
 }
 
 func (c *TuicClientConfig) Build() (proto.Message, error) {
@@ -33,5 +34,6 @@ func (c *TuicClientConfig) Build() (proto.Message, error) {
 		Heartbeat:         c.Heartbeat,
 		ZeroRttHandshake:  c.ZeroRTTHandshake,
 		UdpOverStream:     c.UDPOverStream,
+		Level:             c.Level,
 	}, nil
 }

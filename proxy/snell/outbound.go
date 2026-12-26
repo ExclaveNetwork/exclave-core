@@ -8,17 +8,19 @@ import (
 	snell "github.com/sagernet/sing-snell"
 	"github.com/sagernet/sing-snell/snellv4"
 	"github.com/sagernet/sing-snell/snellv6"
-	"github.com/sagernet/sing/common/bufio"
 	"github.com/sagernet/sing/common/metadata"
 	"github.com/sagernet/sing/common/network"
 
+	core "github.com/exclavenetwork/exclave-core/v5"
 	"github.com/exclavenetwork/exclave-core/v5/app/proxyman/outbound"
 	"github.com/exclavenetwork/exclave-core/v5/common"
 	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	"github.com/exclavenetwork/exclave-core/v5/common/bytespool"
 	v2net "github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/singbridge"
+	"github.com/exclavenetwork/exclave-core/v5/features/policy"
 	"github.com/exclavenetwork/exclave-core/v5/proxy"
 	"github.com/exclavenetwork/exclave-core/v5/transport"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
@@ -47,17 +49,19 @@ type snellClient interface {
 }
 
 type Outbound struct {
-	serverAddr   v2net.Destination
-	psk          []byte
-	userKey      []byte
-	obfsMode     snell.ObfsMode
-	obfsHost     string
-	obfsURI      string
-	version      uint32
-	reuse        bool
-	mode         snellv6.Mode
-	client       snellClient
-	clientAccess sync.Mutex
+	serverAddr    v2net.Destination
+	psk           []byte
+	userKey       []byte
+	obfsMode      snell.ObfsMode
+	obfsHost      string
+	obfsURI       string
+	version       uint32
+	reuse         bool
+	mode          snellv6.Mode
+	client        snellClient
+	clientAccess  sync.Mutex
+	policyManager policy.Manager
+	level         uint32
 }
 
 func NewClient(ctx context.Context, config *ClientConfig) (*Outbound, error) {
@@ -70,10 +74,12 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Outbound, error) {
 			Port:    v2net.Port(config.Port),
 			Network: v2net.Network_TCP,
 		},
-		psk:     []byte(config.Psk),
-		userKey: []byte(config.UserKey),
-		version: config.Version,
-		reuse:   config.Reuse,
+		psk:           []byte(config.Psk),
+		userKey:       []byte(config.UserKey),
+		version:       config.Version,
+		reuse:         config.Reuse,
+		policyManager: core.MustFromContext(ctx).GetFeature(policy.ManagerType()).(policy.Manager),
+		level:         config.Level,
 	}
 
 	if outbound.version != 4 && outbound.version != 6 {
@@ -192,6 +198,11 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 
 	newError("tunneling request to ", destination, " via ", o.serverAddr.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
 
+	policy := o.policyManager.ForLevel(o.level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	if destination.Network == v2net.Network_TCP {
 		serverConn, err := client.DialContext(ctx, singbridge.ToSocksAddr(destination))
 		if err != nil {
@@ -218,7 +229,7 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 			return singbridge.ReturnError(err)
 		}
 
-		return singbridge.ReturnError(bufio.CopyConn(ctx, singbridge.NewPipeConnWrapper(link), serverConn))
+		return singbridge.CopyConn(ctx, singbridge.NewPipeConnWrapperWithTimer(link, timer), serverConn)
 	} else {
 		rawConn, err := dialer.Dial(ctx, o.serverAddr)
 		if err != nil {
@@ -229,11 +240,11 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 			rawConn.Close()
 			return err
 		}
-		var packetConnWrapper network.PacketConn = singbridge.NewPacketConnWrapper(link, destination)
+		var packetConnWrapper network.PacketConn = singbridge.NewPacketConnWrapperWithTimer(link, destination, timer)
 		if destination.Address.Family().IsDomain() {
-			packetConnWrapper = newPacketConnWrapper(packetConnWrapper, link.Writer, destination)
+			packetConnWrapper = newPacketConnWrapper(packetConnWrapper, link.Writer, destination, timer)
 		}
-		return singbridge.ReturnError(bufio.CopyPacketConn(ctx, packetConnWrapper, serverConn))
+		return singbridge.CopyPacketConn(ctx, packetConnWrapper, serverConn)
 	}
 }
 

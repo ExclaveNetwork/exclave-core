@@ -15,6 +15,7 @@ type AnyTLSClientConfig struct {
 	IdleSessionTimeout       int64              `json:"idleSessionTimeout"`
 	MinIdleSession           int64              `json:"minIdleSession"`
 	DisableReuse             bool               `json:"disableReuse"`
+	Level                    uint32             `json:"level"`
 }
 
 func (c *AnyTLSClientConfig) Build() (proto.Message, error) {
@@ -29,6 +30,7 @@ func (c *AnyTLSClientConfig) Build() (proto.Message, error) {
 		IdleSessionTimeout:       c.IdleSessionTimeout,
 		MinIdleSession:           c.MinIdleSession,
 		DisableReuse:             c.DisableReuse,
+		Level:                    c.Level,
 	}
 	return config, nil
 }
@@ -36,7 +38,7 @@ func (c *AnyTLSClientConfig) Build() (proto.Message, error) {
 type AnyTLSUserConfig struct {
 	Password string `json:"password"`
 	Email    string `json:"email"`
-	Level    byte   `json:"level"`
+	Level    uint32 `json:"level"`
 }
 
 type AnyTLSServerConfig struct {
@@ -51,7 +53,7 @@ func (c *AnyTLSServerConfig) Build() (proto.Message, error) {
 	for _, user := range c.Users {
 		config.Users = append(config.Users, &anytls.User{
 			Password: user.Password,
-			Level:    int32(user.Level),
+			Level:    user.Level,
 			Email:    user.Email,
 		})
 	}

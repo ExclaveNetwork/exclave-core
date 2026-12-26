@@ -14,7 +14,7 @@ import (
 
 type ShadowsocksUserConfig struct {
 	Password string             `json:"password"`
-	Level    byte               `json:"level"`
+	Level    uint32             `json:"level"`
 	Email    string             `json:"email"`
 	Address  *cfgcommon.Address `json:"address"`
 	Port     uint16             `json:"port"`
@@ -23,7 +23,7 @@ type ShadowsocksUserConfig struct {
 type ShadowsocksServerConfig struct {
 	Cipher           string                   `json:"method"`
 	Password         string                   `json:"password"`
-	Level            byte                     `json:"level"`
+	Level            uint32                   `json:"level"`
 	Email            string                   `json:"email"`
 	NetworkList      *cfgcommon.NetworkList   `json:"network"`
 	IVCheck          bool                     `json:"ivCheck"`
@@ -52,7 +52,7 @@ func (v *ShadowsocksServerConfig) Build() (proto.Message, error) {
 				for _, user := range v.Users {
 					config.Users = append(config.Users, &shadowsocks_2022.User{
 						Key:   user.Password,
-						Level: int32(user.Level),
+						Level: user.Level,
 						Email: user.Email,
 					})
 				}
@@ -69,7 +69,7 @@ func (v *ShadowsocksServerConfig) Build() (proto.Message, error) {
 				for _, user := range v.Users {
 					config.Destinations = append(config.Destinations, &shadowsocks_2022.RelayDestination{
 						Key:     user.Password,
-						Level:   int32(user.Level),
+						Level:   user.Level,
 						Email:   user.Email,
 						Address: user.Address.Build(),
 						Port:    uint32(user.Port),
@@ -85,7 +85,7 @@ func (v *ShadowsocksServerConfig) Build() (proto.Message, error) {
 		config := new(shadowsocks_2022.ServerConfig)
 		config.Method = strings.ToLower(v.Cipher)
 		config.Key = v.Password
-		config.Level = int32(v.Level)
+		config.Level = v.Level
 		config.Email = v.Email
 		config.Network = v.NetworkList.Build()
 		config.Plugin = v.Plugin
@@ -109,7 +109,7 @@ func (v *ShadowsocksServerConfig) Build() (proto.Message, error) {
 
 	config.User = &protocol.User{
 		Email:   v.Email,
-		Level:   uint32(v.Level),
+		Level:   v.Level,
 		Account: serial.ToTypedMessage(account),
 	}
 
@@ -128,7 +128,7 @@ type ShadowsocksServerTarget struct {
 	Password                       string             `json:"password"`
 	Email                          string             `json:"email"`
 	Ota                            bool               `json:"ota"`
-	Level                          byte               `json:"level"`
+	Level                          uint32             `json:"level"`
 	IVCheck                        bool               `json:"ivCheck"`
 	ExperimentReducedIvHeadEntropy bool               `json:"experimentReducedIvHeadEntropy"`
 }
@@ -201,7 +201,7 @@ func (v *ShadowsocksClientConfig) Build() (proto.Message, error) {
 			Port:    uint32(server.Port),
 			User: []*protocol.User{
 				{
-					Level:   uint32(server.Level),
+					Level:   server.Level,
 					Email:   server.Email,
 					Account: serial.ToTypedMessage(account),
 				},

@@ -26,6 +26,7 @@ type ClientConfig struct {
 	IdleSessionTimeout       int64                  `protobuf:"varint,5,opt,name=idle_session_timeout,json=idleSessionTimeout,proto3" json:"idle_session_timeout,omitempty"`
 	MinIdleSession           int64                  `protobuf:"varint,6,opt,name=min_idle_session,json=minIdleSession,proto3" json:"min_idle_session,omitempty"`
 	DisableReuse             bool                   `protobuf:"varint,7,opt,name=disable_reuse,json=disableReuse,proto3" json:"disable_reuse,omitempty"`
+	Level                    uint32                 `protobuf:"varint,8,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -109,11 +110,18 @@ func (x *ClientConfig) GetDisableReuse() bool {
 	return false
 }
 
+func (x *ClientConfig) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 type User struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Password      string                 `protobuf:"bytes,1,opt,name=password,proto3" json:"password,omitempty"`
 	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	Level         int32                  `protobuf:"varint,3,opt,name=level,proto3" json:"level,omitempty"`
+	Level         uint32                 `protobuf:"varint,3,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -162,7 +170,7 @@ func (x *User) GetEmail() string {
 	return ""
 }
 
-func (x *User) GetLevel() int32 {
+func (x *User) GetLevel() uint32 {
 	if x != nil {
 		return x.Level
 	}
@@ -225,7 +233,7 @@ var File_proxy_anytls_config_proto protoreflect.FileDescriptor
 
 const file_proxy_anytls_config_proto_rawDesc = "" +
 	"\n" +
-	"\x19proxy/anytls/config.proto\x12\x19exclave.core.proxy.anytls\x1a common/protoext/extensions.proto\x1a\x18common/net/address.proto\"\xd5\x02\n" +
+	"\x19proxy/anytls/config.proto\x12\x19exclave.core.proxy.anytls\x1a common/protoext/extensions.proto\x1a\x18common/net/address.proto\"\xeb\x02\n" +
 	"\fClientConfig\x12=\n" +
 	"\aaddress\x18\x01 \x01(\v2#.exclave.core.common.net.IPOrDomainR\aaddress\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\rR\x04port\x12\x1a\n" +
@@ -233,12 +241,13 @@ const file_proxy_anytls_config_proto_rawDesc = "" +
 	"\x1bidle_session_check_interval\x18\x04 \x01(\x03R\x18idleSessionCheckInterval\x120\n" +
 	"\x14idle_session_timeout\x18\x05 \x01(\x03R\x12idleSessionTimeout\x12(\n" +
 	"\x10min_idle_session\x18\x06 \x01(\x03R\x0eminIdleSession\x12#\n" +
-	"\rdisable_reuse\x18\a \x01(\bR\fdisableReuse:\x16\x82\xb5\x18\x12\n" +
+	"\rdisable_reuse\x18\a \x01(\bR\fdisableReuse\x12\x14\n" +
+	"\x05level\x18\b \x01(\rR\x05level:\x16\x82\xb5\x18\x12\n" +
 	"\boutbound\x12\x06anytls\"N\n" +
 	"\x04User\x12\x1a\n" +
 	"\bpassword\x18\x01 \x01(\tR\bpassword\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x14\n" +
-	"\x05level\x18\x03 \x01(\x05R\x05level\"\x83\x01\n" +
+	"\x05level\x18\x03 \x01(\rR\x05level\"\x83\x01\n" +
 	"\fServerConfig\x125\n" +
 	"\x05users\x18\x01 \x03(\v2\x1f.exclave.core.proxy.anytls.UserR\x05users\x12%\n" +
 	"\x0epadding_scheme\x18\x02 \x03(\tR\rpaddingScheme:\x15\x82\xb5\x18\x11\n" +

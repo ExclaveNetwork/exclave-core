@@ -26,10 +26,12 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/protocol"
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/singbridge"
 	"github.com/exclavenetwork/exclave-core/v5/common/task"
 	"github.com/exclavenetwork/exclave-core/v5/common/uuid"
 	features_inbound "github.com/exclavenetwork/exclave-core/v5/features/inbound"
+	"github.com/exclavenetwork/exclave-core/v5/features/policy"
 	"github.com/exclavenetwork/exclave-core/v5/features/routing"
 	"github.com/exclavenetwork/exclave-core/v5/proxy/sip003"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
@@ -43,9 +45,10 @@ func init() {
 
 type MultiUserInbound struct {
 	sync.Mutex
-	networks []net.Network
-	users    []*User
-	service  shadowsocks.MultiService[int]
+	networks      []net.Network
+	users         []*User
+	service       shadowsocks.MultiService[int]
+	policyManager policy.Manager
 
 	tag            string
 	pluginTag      string
@@ -74,8 +77,9 @@ func NewMultiServer(ctx context.Context, config *MultiUserServerConfig) (*MultiU
 		}
 	}
 	inbound := &MultiUserInbound{
-		networks: networks,
-		users:    config.Users,
+		networks:      networks,
+		users:         config.Users,
+		policyManager: core.MustFromContext(ctx).GetFeature(policy.ManagerType()).(policy.Manager),
 	}
 	service, err := shadowaead_2022.NewMultiServiceWithPassword[int](config.Method, config.Key, udpTimeout, inbound, nil)
 	if err != nil {
@@ -267,7 +271,7 @@ func (i *MultiUserInbound) NewConnection(ctx context.Context, conn net.Conn, met
 	user := i.users[userInt]
 	inbound.User = &protocol.MemoryUser{
 		Email: user.Email,
-		Level: uint32(user.Level),
+		Level: user.Level,
 	}
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   metadata.Source,
@@ -277,11 +281,17 @@ func (i *MultiUserInbound) NewConnection(ctx context.Context, conn net.Conn, met
 	})
 	newError("tunnelling request to tcp:", metadata.Destination).WriteToLog(session.ExportIDToError(ctx))
 	dispatcher := session.DispatcherFromContext(ctx)
+
+	policy := i.policyManager.ForLevel(user.Level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	link, err := dispatcher.Dispatch(ctx, singbridge.ToDestination(metadata.Destination, net.Network_TCP))
 	if err != nil {
 		return err
 	}
-	return singbridge.ReturnError(bufio.CopyConn(ctx, conn, singbridge.NewPipeConnWrapper(link)))
+	return singbridge.CopyConn(ctx, conn, singbridge.NewPipeConnWrapperWithTimer(link, timer))
 }
 
 func (i *MultiUserInbound) NewPacketConnection(ctx context.Context, conn N.PacketConn, metadata M.Metadata) error {
@@ -290,7 +300,7 @@ func (i *MultiUserInbound) NewPacketConnection(ctx context.Context, conn N.Packe
 	user := i.users[userInt]
 	inbound.User = &protocol.MemoryUser{
 		Email: user.Email,
-		Level: uint32(user.Level),
+		Level: user.Level,
 	}
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   metadata.Source,
@@ -301,11 +311,17 @@ func (i *MultiUserInbound) NewPacketConnection(ctx context.Context, conn N.Packe
 	newError("tunnelling request to udp:", metadata.Destination).WriteToLog(session.ExportIDToError(ctx))
 	dispatcher := session.DispatcherFromContext(ctx)
 	destination := singbridge.ToDestination(metadata.Destination, net.Network_UDP)
+
+	policy := i.policyManager.ForLevel(user.Level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	link, err := dispatcher.Dispatch(ctx, destination)
 	if err != nil {
 		return err
 	}
-	return singbridge.ReturnError(bufio.CopyPacketConn(ctx, conn, singbridge.NewPacketConnWrapper(link, destination)))
+	return singbridge.CopyPacketConn(ctx, conn, singbridge.NewPacketConnWrapperWithTimer(link, destination, timer))
 }
 
 func (i *MultiUserInbound) NewError(ctx context.Context, err error) {

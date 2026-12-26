@@ -212,7 +212,7 @@ func (s *Server) transport(ctx context.Context, reader io.Reader, writer io.Writ
 }
 
 func (s *Server) handleUDPPayload(ctx context.Context, conn internet.Connection, dispatcher routing.Dispatcher) error {
-	udpServer := udp.NewSplitDispatcher(dispatcher, func(ctx context.Context, packet *udp_proto.Packet) {
+	udpServer := udp.NewSplitDispatcherWithTimeout(dispatcher, func(ctx context.Context, packet *udp_proto.Packet) {
 		payload := packet.Payload
 		newError("writing back UDP response with ", payload.Len(), " bytes").AtDebug().WriteToLog(session.ExportIDToError(ctx))
 
@@ -234,42 +234,47 @@ func (s *Server) handleUDPPayload(ctx context.Context, conn internet.Connection,
 		}
 
 		conn.Write(udpMessage.Bytes())
-	})
+	}, s.policy().Timeouts.ConnectionIdle)
 
 	if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
 		newError("client UDP connection from ", inbound.Source).WriteToLog(session.ExportIDToError(ctx))
 	}
 
 	reader := buf.NewPacketReader(conn)
-	for {
-		mpayload, err := reader.ReadMultiBuffer()
-		if err != nil {
-			return err
-		}
 
-		for _, payload := range mpayload {
-			request, err := DecodeUDPPacket(payload)
+	defer conn.Close()
+
+	return task.Run(ctx, func() error {
+		for {
+			mpayload, err := reader.ReadMultiBuffer()
 			if err != nil {
-				newError("failed to parse UDP request").Base(err).WriteToLog(session.ExportIDToError(ctx))
-				payload.Release()
-				continue
+				return err
 			}
 
-			currentPacketCtx := ctx
-			newError("send packet to ", request.Destination(), " with ", payload.Len(), " bytes").AtDebug().WriteToLog(session.ExportIDToError(ctx))
-			if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
-				currentPacketCtx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
-					From:   inbound.Source,
-					To:     request.Destination(),
-					Status: log.AccessAccepted,
-					Reason: "",
-				})
-			}
+			for _, payload := range mpayload {
+				request, err := DecodeUDPPacket(payload)
+				if err != nil {
+					newError("failed to parse UDP request").Base(err).WriteToLog(session.ExportIDToError(ctx))
+					payload.Release()
+					continue
+				}
 
-			currentPacketCtx = protocol.ContextWithRequestHeader(currentPacketCtx, request)
-			udpServer.Dispatch(currentPacketCtx, request.Destination(), payload)
+				currentPacketCtx := ctx
+				newError("send packet to ", request.Destination(), " with ", payload.Len(), " bytes").AtDebug().WriteToLog(session.ExportIDToError(ctx))
+				if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
+					currentPacketCtx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
+						From:   inbound.Source,
+						To:     request.Destination(),
+						Status: log.AccessAccepted,
+						Reason: "",
+					})
+				}
+
+				currentPacketCtx = protocol.ContextWithRequestHeader(currentPacketCtx, request)
+				udpServer.Dispatch(currentPacketCtx, request.Destination(), payload)
+			}
 		}
-	}
+	})
 }
 
 func init() {

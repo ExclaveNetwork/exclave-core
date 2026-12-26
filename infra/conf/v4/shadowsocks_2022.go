@@ -11,7 +11,7 @@ import (
 type Shadowsocks2022ServerConfig struct {
 	Method           string                       `json:"method"`
 	Key              string                       `json:"key"`
-	Level            byte                         `json:"level"`
+	Level            uint32                       `json:"level"`
 	Email            string                       `json:"email"`
 	Network          *cfgcommon.NetworkList       `json:"network"`
 	Users            []*Shadowsocks2022UserConfig `json:"users"`
@@ -29,7 +29,7 @@ func (v *Shadowsocks2022ServerConfig) Build() (proto.Message, error) {
 	config := &shadowsocks_2022.ServerConfig{
 		Method:  v.Method,
 		Key:     v.Key,
-		Level:   int32(v.Level),
+		Level:   v.Level,
 		Email:   v.Email,
 		Network: network,
 	}
@@ -53,7 +53,7 @@ type Shadowsocks2022MultiUserServerConfig struct {
 
 type Shadowsocks2022UserConfig struct {
 	Key   string `json:"key"`
-	Level byte   `json:"level"`
+	Level uint32 `json:"level"`
 	Email string `json:"email"`
 }
 
@@ -66,7 +66,7 @@ func (v *Shadowsocks2022MultiUserServerConfig) Build() (proto.Message, error) {
 	for _, user := range v.Users {
 		users = append(users, &shadowsocks_2022.User{
 			Key:   user.Key,
-			Level: int32(user.Level),
+			Level: user.Level,
 			Email: user.Email,
 		})
 	}
@@ -88,7 +88,7 @@ type Shadowsocks2022RelayDestinationConfig struct {
 	Address *cfgcommon.Address `json:"address"`
 	Port    uint16             `json:"port"`
 	Email   string             `json:"email"`
-	Level   byte               `json:"level"`
+	Level   uint32             `json:"level"`
 }
 
 type Shadowsocks2022RelayServerConfig struct {
@@ -120,7 +120,7 @@ func (v *Shadowsocks2022RelayServerConfig) Build() (proto.Message, error) {
 			Address: destination.Address.Build(),
 			Port:    uint32(destination.Port),
 			Email:   destination.Email,
-			Level:   int32(destination.Level),
+			Level:   destination.Level,
 		})
 	}
 	config := &shadowsocks_2022.RelayServerConfig{
@@ -146,6 +146,7 @@ type Shadowsocks2022ClientConfig struct {
 	PluginArgs       []string           `json:"pluginArgs"`
 	PluginWorkingDir string             `json:"pluginWorkingDir"`
 	UoT              bool               `json:"uot"`
+	Level            uint32             `json:"level"`
 }
 
 func (v *Shadowsocks2022ClientConfig) Build() (proto.Message, error) {
@@ -163,5 +164,6 @@ func (v *Shadowsocks2022ClientConfig) Build() (proto.Message, error) {
 	config.PluginArgs = v.PluginArgs
 	config.PluginWorkingDir = v.PluginWorkingDir
 	config.Uot = v.UoT
+	config.Level = v.Level
 	return config, nil
 }

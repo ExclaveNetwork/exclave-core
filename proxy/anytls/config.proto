@@ -19,12 +19,13 @@ message ClientConfig {
   int64 idle_session_timeout = 5;
   int64 min_idle_session = 6;
   bool disable_reuse = 7;
+  uint32 level = 8;
 }
 
 message User {
   string password = 1;
   string email = 2;
-  int32 level = 3;
+  uint32 level = 3;
 }
 
 message ServerConfig {

@@ -4,7 +4,6 @@ import (
 	"github.com/golang/protobuf/proto"
 
 	"github.com/exclavenetwork/exclave-core/v5/common/protocol"
-	"github.com/exclavenetwork/exclave-core/v5/common/serial"
 	"github.com/exclavenetwork/exclave-core/v5/infra/conf/cfgcommon"
 	"github.com/exclavenetwork/exclave-core/v5/proxy/hysteria2"
 )
@@ -13,13 +12,12 @@ import (
 type Hysteria2ServerTarget struct {
 	Address *cfgcommon.Address `json:"address"`
 	Port    uint16             `json:"port"`
-	Email   string             `json:"email"`
-	Level   byte               `json:"level"`
 }
 
 // Hysteria2ClientConfig is configuration of hysteria2 servers
 type Hysteria2ClientConfig struct {
 	Servers []*Hysteria2ServerTarget `json:"servers"`
+	Level   uint32                   `json:"level"`
 }
 
 // Build implements Buildable
@@ -38,19 +36,10 @@ func (c *Hysteria2ClientConfig) Build() (proto.Message, error) {
 		if rec.Port == 0 {
 			return nil, newError("Invalid Hysteria2 port.")
 		}
-		account := &hysteria2.Account{}
 		hysteria2 := &protocol.ServerEndpoint{
 			Address: rec.Address.Build(),
 			Port:    uint32(rec.Port),
-			User: []*protocol.User{
-				{
-					Level:   uint32(rec.Level),
-					Email:   rec.Email,
-					Account: serial.ToTypedMessage(account),
-				},
-			},
 		}
-
 		serverSpecs[idx] = hysteria2
 	}
 
@@ -60,10 +49,13 @@ func (c *Hysteria2ClientConfig) Build() (proto.Message, error) {
 }
 
 // Hysteria2ServerConfig is Inbound configuration
-type Hysteria2ServerConfig struct{}
+type Hysteria2ServerConfig struct {
+	Level uint32 `json:"level"`
+}
 
 // Build implements Buildable
 func (c *Hysteria2ServerConfig) Build() (proto.Message, error) {
 	config := new(hysteria2.ServerConfig)
+	config.Level = c.Level
 	return config, nil
 }

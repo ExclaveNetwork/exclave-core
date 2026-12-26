@@ -5,16 +5,18 @@ import (
 	"sync"
 
 	shadowquic "github.com/exclavenetwork/sing-shadowquic"
-	"github.com/sagernet/sing/common/bufio"
 	"github.com/sagernet/sing/common/network"
 
+	core "github.com/exclavenetwork/exclave-core/v5"
 	"github.com/exclavenetwork/exclave-core/v5/app/proxyman/outbound"
 	"github.com/exclavenetwork/exclave-core/v5/common"
 	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	"github.com/exclavenetwork/exclave-core/v5/common/bytespool"
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/singbridge"
+	"github.com/exclavenetwork/exclave-core/v5/features/policy"
 	"github.com/exclavenetwork/exclave-core/v5/proxy"
 	"github.com/exclavenetwork/exclave-core/v5/transport"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
@@ -33,10 +35,12 @@ var (
 )
 
 type Outbound struct {
-	serverAddr   net.Destination
-	options      shadowquic.ClientOptions
-	client       *shadowquic.Client
-	clientAccess sync.Mutex
+	serverAddr    net.Destination
+	options       shadowquic.ClientOptions
+	client        *shadowquic.Client
+	clientAccess  sync.Mutex
+	policyManager policy.Manager
+	level         uint32
 }
 
 func NewClient(ctx context.Context, config *ClientConfig) (*Outbound, error) {
@@ -46,6 +50,8 @@ func NewClient(ctx context.Context, config *ClientConfig) (*Outbound, error) {
 			Port:    net.Port(config.Port),
 			Network: net.Network_UDP,
 		},
+		policyManager: core.MustFromContext(ctx).GetFeature(policy.ManagerType()).(policy.Manager),
+		level:         config.Level,
 	}
 	switch config.CongestionControl {
 	case "", "bbr", "new_reno", "cubic":
@@ -122,6 +128,11 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 
 	newError("tunneling request to ", destination, " via ", o.serverAddr.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
 
+	policy := o.policyManager.ForLevel(o.level)
+	ctx, cancel := context.WithCancel(ctx)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
+
 	if destination.Network == net.Network_TCP {
 		serverConn, err := client.DialConn(ctx, singbridge.ToSocksAddr(destination))
 		if err != nil {
@@ -146,13 +157,13 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 			serverConn.Close()
 			return singbridge.ReturnError(err)
 		}
-		return singbridge.ReturnError(bufio.CopyConn(ctx, singbridge.NewPipeConnWrapper(link), serverConn))
+		return singbridge.CopyConn(ctx, singbridge.NewPipeConnWrapperWithTimer(link, timer), serverConn)
 	} else {
 		serverConn, err := client.ListenPacket(ctx)
 		if err != nil {
 			return err
 		}
-		return singbridge.ReturnError(bufio.CopyPacketConn(ctx, singbridge.NewPacketConnWrapper(link, destination), serverConn.(network.PacketConn)))
+		return singbridge.CopyPacketConn(ctx, singbridge.NewPacketConnWrapperWithTimer(link, destination, timer), serverConn.(network.PacketConn))
 	}
 }
 

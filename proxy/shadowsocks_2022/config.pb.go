@@ -22,7 +22,7 @@ type ServerConfig struct {
 	Method           string                 `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
 	Key              string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
 	Email            string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	Level            int32                  `protobuf:"varint,4,opt,name=level,proto3" json:"level,omitempty"`
+	Level            uint32                 `protobuf:"varint,4,opt,name=level,proto3" json:"level,omitempty"`
 	Network          []net.Network          `protobuf:"varint,5,rep,packed,name=network,proto3,enum=exclave.core.common.net.Network" json:"network,omitempty"`
 	Plugin           string                 `protobuf:"bytes,6,opt,name=plugin,proto3" json:"plugin,omitempty"`
 	PluginOpts       string                 `protobuf:"bytes,7,opt,name=plugin_opts,json=pluginOpts,proto3" json:"plugin_opts,omitempty"`
@@ -83,7 +83,7 @@ func (x *ServerConfig) GetEmail() string {
 	return ""
 }
 
-func (x *ServerConfig) GetLevel() int32 {
+func (x *ServerConfig) GetLevel() uint32 {
 	if x != nil {
 		return x.Level
 	}
@@ -231,7 +231,7 @@ type RelayDestination struct {
 	Address       *net.IPOrDomain        `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
 	Port          uint32                 `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
 	Email         string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	Level         int32                  `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
+	Level         uint32                 `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -294,7 +294,7 @@ func (x *RelayDestination) GetEmail() string {
 	return ""
 }
 
-func (x *RelayDestination) GetLevel() int32 {
+func (x *RelayDestination) GetLevel() uint32 {
 	if x != nil {
 		return x.Level
 	}
@@ -405,7 +405,7 @@ type User struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
 	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	Level         int32                  `protobuf:"varint,3,opt,name=level,proto3" json:"level,omitempty"`
+	Level         uint32                 `protobuf:"varint,3,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -454,7 +454,7 @@ func (x *User) GetEmail() string {
 	return ""
 }
 
-func (x *User) GetLevel() int32 {
+func (x *User) GetLevel() uint32 {
 	if x != nil {
 		return x.Level
 	}
@@ -472,6 +472,7 @@ type ClientConfig struct {
 	PluginArgs       []string               `protobuf:"bytes,7,rep,name=plugin_args,json=pluginArgs,proto3" json:"plugin_args,omitempty"`
 	PluginWorkingDir string                 `protobuf:"bytes,8,opt,name=plugin_working_dir,json=pluginWorkingDir,proto3" json:"plugin_working_dir,omitempty"`
 	Uot              bool                   `protobuf:"varint,9,opt,name=uot,proto3" json:"uot,omitempty"`
+	Level            uint32                 `protobuf:"varint,10,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -569,6 +570,13 @@ func (x *ClientConfig) GetUot() bool {
 	return false
 }
 
+func (x *ClientConfig) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 var File_proxy_shadowsocks_2022_config_proto protoreflect.FileDescriptor
 
 const file_proxy_shadowsocks_2022_config_proto_rawDesc = "" +
@@ -578,7 +586,7 @@ const file_proxy_shadowsocks_2022_config_proto_rawDesc = "" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x14\n" +
-	"\x05level\x18\x04 \x01(\x05R\x05level\x12:\n" +
+	"\x05level\x18\x04 \x01(\rR\x05level\x12:\n" +
 	"\anetwork\x18\x05 \x03(\x0e2 .exclave.core.common.net.NetworkR\anetwork\x12\x16\n" +
 	"\x06plugin\x18\x06 \x01(\tR\x06plugin\x12\x1f\n" +
 	"\vplugin_opts\x18\a \x01(\tR\n" +
@@ -604,7 +612,7 @@ const file_proxy_shadowsocks_2022_config_proto_rawDesc = "" +
 	"\aaddress\x18\x02 \x01(\v2#.exclave.core.common.net.IPOrDomainR\aaddress\x12\x12\n" +
 	"\x04port\x18\x03 \x01(\rR\x04port\x12\x14\n" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12\x14\n" +
-	"\x05level\x18\x05 \x01(\x05R\x05level\"\x83\x03\n" +
+	"\x05level\x18\x05 \x01(\rR\x05level\"\x83\x03\n" +
 	"\x11RelayServerConfig\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12Y\n" +
@@ -620,7 +628,7 @@ const file_proxy_shadowsocks_2022_config_proto_rawDesc = "" +
 	"\x04User\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x14\n" +
-	"\x05level\x18\x03 \x01(\x05R\x05level\"\xc7\x02\n" +
+	"\x05level\x18\x03 \x01(\rR\x05level\"\xdd\x02\n" +
 	"\fClientConfig\x12=\n" +
 	"\aaddress\x18\x01 \x01(\v2#.exclave.core.common.net.IPOrDomainR\aaddress\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\rR\x04port\x12\x16\n" +
@@ -632,7 +640,9 @@ const file_proxy_shadowsocks_2022_config_proto_rawDesc = "" +
 	"\vplugin_args\x18\a \x03(\tR\n" +
 	"pluginArgs\x12,\n" +
 	"\x12plugin_working_dir\x18\b \x01(\tR\x10pluginWorkingDir\x12\x10\n" +
-	"\x03uot\x18\t \x01(\bR\x03uot: \x82\xb5\x18\x1c\n" +
+	"\x03uot\x18\t \x01(\bR\x03uot\x12\x14\n" +
+	"\x05level\x18\n" +
+	" \x01(\rR\x05level: \x82\xb5\x18\x1c\n" +
 	"\boutbound\x12\x10shadowsocks-2022B\xa9\x01\n" +
 	"=com.github.exclavenetwork.exclave.core.proxy.shadowsocks_2022P\x01Z@github.com/exclavenetwork/exclave-core/v5/proxy/shadowsocks_2022\xaa\x02#Exclave.Core.Proxy.Shadowsocks_2022b\x06proto3"
 

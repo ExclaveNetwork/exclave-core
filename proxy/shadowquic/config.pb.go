@@ -28,6 +28,7 @@ type ClientConfig struct {
 	ZeroRttHandshake  bool                   `protobuf:"varint,7,opt,name=zero_rtt_handshake,json=zeroRttHandshake,proto3" json:"zero_rtt_handshake,omitempty"`
 	ServerName        string                 `protobuf:"bytes,8,opt,name=server_name,json=serverName,proto3" json:"server_name,omitempty"`
 	Alpn              []string               `protobuf:"bytes,9,rep,name=alpn,proto3" json:"alpn,omitempty"`
+	Level             uint32                 `protobuf:"varint,10,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -125,11 +126,18 @@ func (x *ClientConfig) GetAlpn() []string {
 	return nil
 }
 
+func (x *ClientConfig) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
 var File_proxy_shadowquic_config_proto protoreflect.FileDescriptor
 
 const file_proxy_shadowquic_config_proto_rawDesc = "" +
 	"\n" +
-	"\x1dproxy/shadowquic/config.proto\x12\x1dexclave.core.proxy.shadowquic\x1a common/protoext/extensions.proto\x1a\x18common/net/address.proto\"\xef\x02\n" +
+	"\x1dproxy/shadowquic/config.proto\x12\x1dexclave.core.proxy.shadowquic\x1a common/protoext/extensions.proto\x1a\x18common/net/address.proto\"\x85\x03\n" +
 	"\fClientConfig\x12=\n" +
 	"\aaddress\x18\x01 \x01(\v2#.exclave.core.common.net.IPOrDomainR\aaddress\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\rR\x04port\x12\x1a\n" +
@@ -140,7 +148,9 @@ const file_proxy_shadowquic_config_proto_rawDesc = "" +
 	"\x12zero_rtt_handshake\x18\a \x01(\bR\x10zeroRttHandshake\x12\x1f\n" +
 	"\vserver_name\x18\b \x01(\tR\n" +
 	"serverName\x12\x12\n" +
-	"\x04alpn\x18\t \x03(\tR\x04alpn:\x1a\x82\xb5\x18\x16\n" +
+	"\x04alpn\x18\t \x03(\tR\x04alpn\x12\x14\n" +
+	"\x05level\x18\n" +
+	" \x01(\rR\x05level:\x1a\x82\xb5\x18\x16\n" +
 	"\boutbound\x12\n" +
 	"shadowquicB\x97\x01\n" +
 	"7com.github.exclavenetwork.exclave.core.proxy.shadowquicP\x01Z:github.com/exclavenetwork/exclave-core/v5/proxy/shadowquic\xaa\x02\x1dExclave.Core.Proxy.Shadowquicb\x06proto3"

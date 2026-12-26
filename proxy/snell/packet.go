@@ -10,16 +10,18 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/common"
 	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	"github.com/exclavenetwork/exclave-core/v5/common/net"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/singbridge"
 )
 
 var _ network.PacketConn = (*packetConnWrapper)(nil)
 
-func newPacketConnWrapper(packetConn network.PacketConn, writer buf.Writer, domainDest net.Destination) *packetConnWrapper {
+func newPacketConnWrapper(packetConn network.PacketConn, writer buf.Writer, domainDest net.Destination, timer *signal.ActivityTimer) *packetConnWrapper {
 	return &packetConnWrapper{
 		PacketConn: packetConn,
 		writer:     writer,
 		domainDest: singbridge.ToSocksAddr(domainDest),
+		timer:      timer,
 	}
 }
 
@@ -29,24 +31,28 @@ type packetConnWrapper struct {
 	domainDest    metadata.Socksaddr
 	ipDest        metadata.Socksaddr
 	notFirstWrite atomic.Bool
+	timer         *signal.ActivityTimer
 }
 
-func (w *packetConnWrapper) ReadPacket(buffer *singbuf.Buffer) (metadata.Socksaddr, error) {
-	return w.PacketConn.ReadPacket(buffer)
+func (c *packetConnWrapper) ReadPacket(buffer *singbuf.Buffer) (metadata.Socksaddr, error) {
+	return c.PacketConn.ReadPacket(buffer)
 }
 
-func (w *packetConnWrapper) WritePacket(buffer *singbuf.Buffer, ipDest metadata.Socksaddr) error {
-	if w.notFirstWrite.CompareAndSwap(false, true) {
-		w.ipDest = ipDest
+func (c *packetConnWrapper) WritePacket(buffer *singbuf.Buffer, ipDest metadata.Socksaddr) error {
+	if c.timer != nil {
+		defer c.timer.Update()
+	}
+	if c.notFirstWrite.CompareAndSwap(false, true) {
+		c.ipDest = ipDest
 	}
 	b := buf.NewWithSize(int32(buffer.Len()))
 	common.Must2(b.Write(buffer.Bytes()))
 	var endpoint net.Destination
-	if ipDest == w.ipDest {
-		endpoint = singbridge.ToDestination(w.domainDest, net.Network_UDP)
+	if ipDest == c.ipDest {
+		endpoint = singbridge.ToDestination(c.domainDest, net.Network_UDP)
 	} else {
 		endpoint = singbridge.ToDestination(ipDest, net.Network_UDP)
 	}
 	b.Endpoint = &endpoint
-	return w.writer.WriteMultiBuffer(buf.MultiBuffer{b})
+	return c.writer.WriteMultiBuffer(buf.MultiBuffer{b})
 }

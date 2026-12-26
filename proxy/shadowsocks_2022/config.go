@@ -8,7 +8,7 @@ import (
 type MemoryAccount struct {
 	Key   string
 	Email string
-	Level int32
+	Level uint32
 }
 
 // AsAccount implements protocol.AsAccount.
