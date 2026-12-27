@@ -171,10 +171,10 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 	}
 
 	if err := task.Run(ctx, func() error {
-		defer timer.SetTimeout(policy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 		return buf.Copy(link.Reader, writer, buf.UpdateActivity(timer))
 	}, func() error {
-		defer timer.SetTimeout(policy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 		return buf.Copy(reader, link.Writer, buf.UpdateActivity(timer))
 	}); err != nil {
 		return newError("connection ends").Base(err)

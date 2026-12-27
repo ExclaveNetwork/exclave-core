@@ -153,7 +153,7 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 	defer cancel()
 
 	requestDone := func() error {
-		defer timer.SetTimeout(plcy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 		if err := buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transport request").Base(err)
 		}
@@ -162,7 +162,7 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(plcy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 		if err := buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transport response").Base(err)
 		}

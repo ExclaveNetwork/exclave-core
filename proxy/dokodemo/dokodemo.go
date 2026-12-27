@@ -152,7 +152,7 @@ func (d *Door) Process(ctx context.Context, network net.Network, conn internet.C
 	requestDone := func() error {
 		defer func() {
 			if atomic.AddInt32(&requestCount, -1) == 0 {
-				timer.SetTimeout(plcy.Timeouts.DownlinkOnly)
+				timer.SetTimeout(0)
 			}
 		}()
 
@@ -207,7 +207,7 @@ func (d *Door) Process(ctx context.Context, network net.Network, conn internet.C
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(plcy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 
 		if err := buf.Copy(link.Reader, writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transport response").Base(err)

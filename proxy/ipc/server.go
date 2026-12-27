@@ -150,7 +150,7 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	}
 
 	requestDone := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 		if err := buf.Copy(clientReader, link.Writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transfer request").Base(err)
 		}
@@ -158,7 +158,7 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 		if err := buf.Copy(link.Reader, clientWriter, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to write response").Base(err)
 		}

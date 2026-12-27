@@ -161,16 +161,6 @@ func TestCommanderAddRemoveUser(t *testing.T) {
 					},
 				},
 			}),
-			serial.ToTypedMessage(&policy.Config{
-				Level: map[uint32]*policy.Policy{
-					0: {
-						Timeout: &policy.Policy_Timeout{
-							UplinkOnly:   &policy.Second{Value: 0},
-							DownlinkOnly: &policy.Second{Value: 0},
-						},
-					},
-				},
-			}),
 		},
 		Inbound: []*core.InboundHandlerConfig{
 			{
@@ -212,18 +202,6 @@ func TestCommanderAddRemoveUser(t *testing.T) {
 
 	clientPort := tcp.PickPort()
 	clientConfig := &core.Config{
-		App: []*anypb.Any{
-			serial.ToTypedMessage(&policy.Config{
-				Level: map[uint32]*policy.Policy{
-					0: {
-						Timeout: &policy.Policy_Timeout{
-							UplinkOnly:   &policy.Second{Value: 0},
-							DownlinkOnly: &policy.Second{Value: 0},
-						},
-					},
-				},
-			}),
-		},
 		Inbound: []*core.InboundHandlerConfig{
 			{
 				Tag: "d",
@@ -343,12 +321,6 @@ func TestCommanderStats(t *testing.T) {
 			}),
 			serial.ToTypedMessage(&policy.Config{
 				Level: map[uint32]*policy.Policy{
-					0: {
-						Timeout: &policy.Policy_Timeout{
-							UplinkOnly:   &policy.Second{Value: 0},
-							DownlinkOnly: &policy.Second{Value: 0},
-						},
-					},
 					1: {
 						Stats: &policy.Policy_Stats{
 							UserUplink:   true,

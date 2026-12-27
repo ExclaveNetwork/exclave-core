@@ -174,11 +174,11 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 
 	requestFunc := func() error {
-		defer timer.SetTimeout(p.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 		return buf.Copy(link.Reader, writer, buf.UpdateActivity(timer))
 	}
 	responseFunc := func() error {
-		defer timer.SetTimeout(p.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 		return buf.Copy(reader, link.Writer, buf.UpdateActivity(timer))
 	}
 

@@ -17,7 +17,9 @@ message Policy {
   message Timeout {
     Second handshake = 1;
     Second connection_idle = 2;
+    // Deprecated: No-op. A value of 0 is always used.
     Second uplink_only = 3;
+    // Deprecated: No-op. A value of 0 is always used.
     Second downlink_only = 4;
   }
 

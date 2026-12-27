@@ -380,7 +380,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 			serverWriter := buf.NewWriter(conn)
 
 			postRequest := func() error {
-				defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+				defer timer.SetTimeout(0)
 				if fb.Xver != 0 {
 					pro := buf.New()
 					defer pro.Release()
@@ -402,7 +402,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 			writer := buf.NewWriter(connection)
 
 			getResponse := func() error {
-				defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+				defer timer.SetTimeout(0)
 				if err := buf.Copy(serverReader, writer, buf.UpdateActivity(timer)); err != nil {
 					return newError("failed to deliver response payload").Base(err).AtInfo()
 				}
@@ -523,7 +523,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	trafficState := encoding.NewTrafficState(userSentID)
 
 	postRequest := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 
 		// default: clientReader := reader
 		clientReader := encoding.DecodeBodyAddons(reader, request, requestAddons)
@@ -541,7 +541,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	}
 
 	getResponse := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 
 		bufferWriter := buf.NewBufferedWriter(buf.NewWriter(connection))
 		if err := encoding.EncodeResponseHeader(bufferWriter, request, responseAddons); err != nil {

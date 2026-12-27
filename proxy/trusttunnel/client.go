@@ -165,7 +165,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 
 	requestFunc := func() error {
-		defer timer.SetTimeout(p.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 		if target.Network == net.Network_UDP {
 			var appName string
 			if c.config.Http3 {
@@ -178,7 +178,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 	}
 	responseFunc := func() error {
-		defer timer.SetTimeout(p.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 		if target.Network == net.Network_UDP {
 			return buf.Copy(newUoTReader(conn, target, targetIP, ipToDomain), link.Writer, buf.UpdateActivity(timer))
 		}

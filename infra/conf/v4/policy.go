@@ -5,9 +5,11 @@ import (
 )
 
 type Policy struct {
-	Handshake         *uint32 `json:"handshake"`
-	ConnectionIdle    *uint32 `json:"connIdle"`
-	UplinkOnly        *uint32 `json:"uplinkOnly"`
+	Handshake      *uint32 `json:"handshake"`
+	ConnectionIdle *uint32 `json:"connIdle"`
+	// Deprecated: No-op. A value of 0 is always used.
+	UplinkOnly *uint32 `json:"uplinkOnly"`
+	// Deprecated: No-op. A value of 0 is always used.
 	DownlinkOnly      *uint32 `json:"downlinkOnly"`
 	StatsUserUplink   bool    `json:"statsUserUplink"`
 	StatsUserDownlink bool    `json:"statsUserDownlink"`

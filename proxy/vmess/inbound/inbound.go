@@ -288,7 +288,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	}
 
 	requestDone := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 
 		bodyReader, err := svrSession.DecodeRequestBody(request, reader)
 		if err != nil {
@@ -301,7 +301,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 
 		writer := buf.NewBufferedWriter(buf.NewWriter(connection))
 		defer writer.Flush()

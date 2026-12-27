@@ -16,8 +16,12 @@ type Timeout struct {
 	// Timeout for connection being idle, i.e., there is no egress or ingress traffic in this connection.
 	ConnectionIdle time.Duration
 	// Timeout for an uplink only connection, i.e., the downlink of the connection has been closed.
+	//
+	// Deprecated: No-op. A value of 0 is always used.
 	UplinkOnly time.Duration
 	// Timeout for an downlink only connection, i.e., the uplink of the connection has been closed.
+	//
+	// Deprecated: No-op. A value of 0 is always used.
 	DownlinkOnly time.Duration
 }
 
@@ -119,8 +123,8 @@ func SessionDefault() Session {
 			// So that this value will not indicate server identity
 			Handshake:      time.Second * 60,
 			ConnectionIdle: time.Second * 300,
-			UplinkOnly:     time.Second * 1,
-			DownlinkOnly:   time.Second * 1,
+			UplinkOnly:     0,
+			DownlinkOnly:   0,
 		},
 		Stats: Stats{
 			UserUplink:   false,

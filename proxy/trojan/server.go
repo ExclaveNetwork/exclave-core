@@ -295,7 +295,7 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	}
 
 	requestDone := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 
 		if err := buf.Copy(clientReader, link.Writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transfer request").Base(err)
@@ -304,7 +304,7 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 
 		if err := buf.Copy(link.Reader, clientWriter, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to write response").Base(err)
@@ -421,7 +421,7 @@ func (s *Server) fallback(ctx context.Context, sid errors.ExportOption, err erro
 	serverWriter := buf.NewWriter(conn)
 
 	postRequest := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.DownlinkOnly)
+		defer timer.SetTimeout(0)
 		if fb.Xver != 0 {
 			pro := buf.New()
 			defer pro.Release()
@@ -443,7 +443,7 @@ func (s *Server) fallback(ctx context.Context, sid errors.ExportOption, err erro
 	writer := buf.NewWriter(connection)
 
 	getResponse := func() error {
-		defer timer.SetTimeout(sessionPolicy.Timeouts.UplinkOnly)
+		defer timer.SetTimeout(0)
 		if err := buf.Copy(serverReader, writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to deliver response payload").Base(err).AtInfo()
 		}

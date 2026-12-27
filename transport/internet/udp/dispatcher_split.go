@@ -20,10 +20,9 @@ import (
 type ResponseCallback func(ctx context.Context, packet *udp.Packet)
 
 type connEntry struct {
-	link   *transport.Link
-	ctx    context.Context
-	timer  *signal.ActivityTimer
-	cancel context.CancelFunc
+	link  *transport.Link
+	ctx   context.Context
+	timer *signal.ActivityTimer
 }
 
 type Dispatcher struct {
@@ -83,10 +82,9 @@ func (v *Dispatcher) getInboundRay(ctx context.Context, dest net.Destination) (*
 		return nil, newError("failed to dispatch request to: ", dest).Base(err)
 	}
 	entry := &connEntry{
-		link:   link,
-		ctx:    ctx,
-		timer:  timer,
-		cancel: cancel,
+		link:  link,
+		ctx:   ctx,
+		timer: timer,
 	}
 	v.conn = entry
 	go handleInput(ctx, entry, dest, v.callback)
@@ -107,7 +105,6 @@ func (v *Dispatcher) Dispatch(ctx context.Context, destination net.Destination, 
 		payload.Endpoint = &destination
 		if err := outputStream.WriteMultiBuffer(buf.MultiBuffer{payload}); err != nil {
 			newError("failed to write first UDP payload").Base(err).WriteToLog(session.ExportIDToError(ctx))
-			conn.cancel()
 			conn.timer.SetTimeout(0)
 			return
 		}
@@ -116,10 +113,7 @@ func (v *Dispatcher) Dispatch(ctx context.Context, destination net.Destination, 
 }
 
 func handleInput(ctx context.Context, conn *connEntry, dest net.Destination, callback ResponseCallback) {
-	defer func() {
-		conn.cancel()
-		conn.timer.SetTimeout(0)
-	}()
+	defer conn.timer.SetTimeout(0)
 
 	input := conn.link.Reader
 	timer := conn.timer

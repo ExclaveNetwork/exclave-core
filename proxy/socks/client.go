@@ -171,14 +171,14 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	var responseFunc func() error
 	if request.Command == protocol.RequestCommandTCP {
 		requestFunc = func() error {
-			defer timer.SetTimeout(p.Timeouts.DownlinkOnly)
+			defer timer.SetTimeout(0)
 			if c.uot && request.Address == net.DomainAddress(uot.MagicAddressV2) {
 				return buf.Copy(link.Reader, uot.NewWriterV2(buf.NewWriter(conn), destination), buf.UpdateActivity(timer))
 			}
 			return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 		}
 		responseFunc = func() error {
-			defer timer.SetTimeout(p.Timeouts.UplinkOnly)
+			defer timer.SetTimeout(0)
 			if c.uot && request.Address == net.DomainAddress(uot.MagicAddressV2) {
 				return buf.Copy(uot.NewReaderV2(buf.NewReader(conn)), link.Writer, buf.UpdateActivity(timer))
 			}
@@ -191,11 +191,11 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		}
 		defer udpConn.Close()
 		requestFunc = func() error {
-			defer timer.SetTimeout(p.Timeouts.DownlinkOnly)
+			defer timer.SetTimeout(0)
 			return buf.Copy(link.Reader, NewUDPWriter(request, udpConn), buf.UpdateActivity(timer))
 		}
 		responseFunc = func() error {
-			defer timer.SetTimeout(p.Timeouts.UplinkOnly)
+			defer timer.SetTimeout(0)
 			reader := &UDPReader{reader: udpConn}
 			return buf.Copy(reader, link.Writer, buf.UpdateActivity(timer))
 		}
