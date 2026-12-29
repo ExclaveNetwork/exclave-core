@@ -138,6 +138,7 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 	inbound.Source = net.DestinationFromAddr(conn.RemoteAddr())
 	plcy := s.policyManager.ForLevel(s.level)
 	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{
 		From:   net.TCPDestination(net.AnyIP, 0),
@@ -153,7 +154,6 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 	defer cancel()
 
 	requestDone := func() error {
-		defer timer.SetTimeout(0)
 		if err := buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transport request").Base(err)
 		}
@@ -162,7 +162,6 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(0)
 		if err := buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transport response").Base(err)
 		}

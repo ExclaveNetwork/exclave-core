@@ -88,10 +88,9 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	sessionPolicy := c.policyManager.ForLevel(c.level)
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	postRequest := func() error {
-		defer timer.SetTimeout(0)
-
 		var bodyWriter buf.Writer
 
 		if network == net.Network_UDP {
@@ -125,8 +124,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 
 	getResponse := func() error {
-		defer timer.SetTimeout(0)
-
 		var reader buf.Reader
 		if network == net.Network_UDP {
 			reader = &PacketReader{HyConn: hyConn, counter: readCounter}

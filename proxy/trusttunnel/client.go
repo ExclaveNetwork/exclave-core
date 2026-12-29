@@ -158,6 +158,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, p.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	var ipToDomain *sync.Map
 	if target.Network == net.Network_UDP {
@@ -165,7 +166,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 
 	requestFunc := func() error {
-		defer timer.SetTimeout(0)
 		if target.Network == net.Network_UDP {
 			var appName string
 			if c.config.Http3 {
@@ -178,7 +178,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 	}
 	responseFunc := func() error {
-		defer timer.SetTimeout(0)
 		if target.Network == net.Network_UDP {
 			return buf.Copy(newUoTReader(conn, target, targetIP, ipToDomain), link.Writer, buf.UpdateActivity(timer))
 		}

@@ -5,7 +5,6 @@ package dokodemo
 import (
 	"container/list"
 	"context"
-	"sync/atomic"
 
 	core "github.com/exclavenetwork/exclave-core/v5"
 	"github.com/exclavenetwork/exclave-core/v5/app/proxyman"
@@ -141,6 +140,7 @@ func (d *Door) Process(ctx context.Context, network net.Network, conn internet.C
 	plcy := d.policy()
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	ctx = policy.ContextWithBufferPolicy(ctx, plcy.Buffer)
 	link, err := dispatcher.Dispatch(ctx, dest)
@@ -148,14 +148,7 @@ func (d *Door) Process(ctx context.Context, network net.Network, conn internet.C
 		return newError("failed to dispatch request").Base(err)
 	}
 
-	requestCount := int32(1)
 	requestDone := func() error {
-		defer func() {
-			if atomic.AddInt32(&requestCount, -1) == 0 {
-				timer.SetTimeout(0)
-			}
-		}()
-
 		var reader buf.Reader
 		if dest.Network == net.Network_UDP {
 			reader = buf.NewPacketReader(conn)
@@ -207,8 +200,6 @@ func (d *Door) Process(ctx context.Context, network net.Network, conn internet.C
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(0)
-
 		if err := buf.Copy(link.Reader, writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transport response").Base(err)
 		}

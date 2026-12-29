@@ -121,6 +121,7 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 ) error {
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 	ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 
 	link, err := dispatcher.Dispatch(ctx, destination)
@@ -129,8 +130,6 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	}
 
 	requestDone := func() error {
-		defer timer.SetTimeout(0)
-
 		if err := buf.Copy(clientReader, link.Writer, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to transfer request").Base(err)
 		}
@@ -138,8 +137,6 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(0)
-
 		if err := buf.Copy(link.Reader, clientWriter, buf.UpdateActivity(timer)); err != nil {
 			return newError("failed to write response").Base(err)
 		}

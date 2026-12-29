@@ -208,12 +208,11 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	ctx, cancel := context.WithCancel(ctx)
 	sessionPolicy := c.policyManager.ForLevel(c.config.UserLevel)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	if err := task.Run(ctx, func() error {
-		defer timer.SetTimeout(0)
 		return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 	}, func() error {
-		defer timer.SetTimeout(0)
 		return buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer))
 	}); err != nil {
 		return newError("connection ends").Base(err)

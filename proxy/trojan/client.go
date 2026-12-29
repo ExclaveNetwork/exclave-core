@@ -77,10 +77,9 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	sessionPolicy := c.policyManager.ForLevel(user.Level)
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	postRequest := func() error {
-		defer timer.SetTimeout(0)
-
 		var bodyWriter buf.Writer
 		bufferWriter := buf.NewBufferedWriter(buf.NewWriter(conn))
 		connWriter := &ConnWriter{Writer: bufferWriter, Target: destination, Account: account}
@@ -116,8 +115,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 
 	getResponse := func() error {
-		defer timer.SetTimeout(0)
-
 		var reader buf.Reader
 		if network == net.Network_UDP {
 			reader = &PacketReader{

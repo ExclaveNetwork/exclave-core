@@ -152,6 +152,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, p.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	var writer buf.Writer
 	var reader buf.Reader
@@ -174,11 +175,9 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 
 	requestFunc := func() error {
-		defer timer.SetTimeout(0)
 		return buf.Copy(link.Reader, writer, buf.UpdateActivity(timer))
 	}
 	responseFunc := func() error {
-		defer timer.SetTimeout(0)
 		return buf.Copy(reader, link.Writer, buf.UpdateActivity(timer))
 	}
 

@@ -367,6 +367,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 
 			ctx, cancel := context.WithCancel(ctx)
 			timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+			defer timer.SetTimeout(0)
 			ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 
 			var dialer net.Dialer
@@ -380,7 +381,6 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 			serverWriter := buf.NewWriter(conn)
 
 			postRequest := func() error {
-				defer timer.SetTimeout(0)
 				if fb.Xver != 0 {
 					pro := buf.New()
 					defer pro.Release()
@@ -402,7 +402,6 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 			writer := buf.NewWriter(connection)
 
 			getResponse := func() error {
-				defer timer.SetTimeout(0)
 				if err := buf.Copy(serverReader, writer, buf.UpdateActivity(timer)); err != nil {
 					return newError("failed to deliver response payload").Base(err).AtInfo()
 				}
@@ -510,6 +509,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	sessionPolicy = h.policyManager.ForLevel(request.User.Level)
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 	ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 
 	link, err := dispatcher.Dispatch(ctx, request.Destination())
@@ -523,8 +523,6 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	trafficState := encoding.NewTrafficState(userSentID)
 
 	postRequest := func() error {
-		defer timer.SetTimeout(0)
-
 		// default: clientReader := reader
 		clientReader := encoding.DecodeBodyAddons(reader, request, requestAddons)
 
@@ -541,8 +539,6 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	}
 
 	getResponse := func() error {
-		defer timer.SetTimeout(0)
-
 		bufferWriter := buf.NewBufferedWriter(buf.NewWriter(connection))
 		if err := encoding.EncodeResponseHeader(bufferWriter, request, responseAddons); err != nil {
 			return newError("failed to encode response header").Base(err).AtWarning()

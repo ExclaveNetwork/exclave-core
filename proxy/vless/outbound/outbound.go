@@ -276,6 +276,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	sessionPolicy := h.policyManager.ForLevel(request.User.Level)
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	clientReader := link.Reader // .(*pipe.Reader)
 	clientWriter := link.Writer // .(*pipe.Writer)
@@ -298,8 +299,6 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	}
 
 	postRequest := func() error {
-		defer timer.SetTimeout(0)
-
 		bufferWriter := buf.NewBufferedWriter(buf.NewWriter(conn))
 		if err := encoding.EncodeRequestHeader(bufferWriter, request, requestAddons); err != nil {
 			return newError("failed to encode request header").Base(err).AtWarning()
@@ -360,8 +359,6 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	}
 
 	getResponse := func() error {
-		defer timer.SetTimeout(0)
-
 		responseAddons, err := encoding.DecodeResponseHeader(conn, request)
 		if err != nil {
 			return newError("failed to decode response header").Base(err).AtInfo()

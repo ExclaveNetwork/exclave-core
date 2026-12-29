@@ -144,6 +144,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	plcy := h.policy()
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	isPacketAddr := packetaddr.GetDestinationSubsetOf(destination)
 
@@ -156,8 +157,6 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	}
 
 	requestDone := func() error {
-		defer timer.SetTimeout(0)
-
 		var writer buf.Writer
 		switch {
 		case destination.Network == net.Network_TCP:
@@ -176,8 +175,6 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(0)
-
 		var reader buf.Reader
 		switch {
 		case destination.Network == net.Network_TCP:

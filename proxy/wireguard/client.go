@@ -171,6 +171,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, p.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	var requestFunc func() error
 	var responseFunc func() error
@@ -184,11 +185,9 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		defer conn.Close()
 
 		requestFunc = func() error {
-			defer timer.SetTimeout(0)
 			return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 		}
 		responseFunc = func() error {
-			defer timer.SetTimeout(0)
 			return buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer))
 		}
 	} else {
@@ -201,12 +200,10 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		ipToDomain := new(sync.Map)
 
 		requestFunc = func() error {
-			defer timer.SetTimeout(0)
 			// return buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 			return buf.Copy(link.Reader, newPacketWriter(conn, originalDest, dest, c.dns, c.conf.DomainStrategy, c.hasIPv4, c.hasIPv6, ipToDomain), buf.UpdateActivity(timer))
 		}
 		responseFunc = func() error {
-			defer timer.SetTimeout(0)
 			// return buf.Copy(buf.NewReader(conn), link.Writer, buf.UpdateActivity(timer))
 			return buf.Copy(newPacketReader(conn, ipToDomain), link.Writer, buf.UpdateActivity(timer))
 		}

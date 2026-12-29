@@ -182,6 +182,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	sessionPolicy := c.policyManager.ForLevel(user.Level)
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	var protocolConn *sip003.ProtocolConn
 	var iv []byte
@@ -204,7 +205,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 
 	if request.Command == protocol.RequestCommandTCP {
 		requestDone := func() error {
-			defer timer.SetTimeout(0)
 			bufferedWriter := buf.NewBufferedWriter(buf.NewWriter(conn))
 			bodyWriter, err := WriteTCPRequest(request, bufferedWriter, iv, protocolConn)
 			if err != nil {
@@ -227,8 +227,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		}
 
 		responseDone := func() error {
-			defer timer.SetTimeout(0)
-
 			responseReader, err := ReadTCPResponse(user, conn, protocolConn)
 			if err != nil {
 				return err
@@ -257,8 +255,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		}
 
 		requestDone := func() error {
-			defer timer.SetTimeout(0)
-
 			if err := buf.Copy(link.Reader, writer, buf.UpdateActivity(timer)); err != nil {
 				return newError("failed to transport all UDP request").Base(err)
 			}
@@ -266,8 +262,6 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		}
 
 		responseDone := func() error {
-			defer timer.SetTimeout(0)
-
 			reader := &UDPReader{
 				Reader: conn,
 				User:   user,

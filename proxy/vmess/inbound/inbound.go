@@ -280,6 +280,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 
 	ctx, cancel := context.WithCancel(ctx)
 	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	defer timer.SetTimeout(0)
 
 	ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 	link, err := dispatcher.Dispatch(ctx, request.Destination())
@@ -288,8 +289,6 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	}
 
 	requestDone := func() error {
-		defer timer.SetTimeout(0)
-
 		bodyReader, err := svrSession.DecodeRequestBody(request, reader)
 		if err != nil {
 			return newError("failed to start decoding").Base(err)
@@ -301,8 +300,6 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	}
 
 	responseDone := func() error {
-		defer timer.SetTimeout(0)
-
 		writer := buf.NewBufferedWriter(buf.NewWriter(connection))
 		defer writer.Flush()
 
