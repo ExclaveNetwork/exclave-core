@@ -37,7 +37,9 @@ func (c *HTTP1ClientConn) Dial(req *Request) (*Conn, *http.Response, error) {
 	r := httpReq.Clone(streamCtx)
 	err := r.WriteProxy(c.conn)
 	if err != nil {
-		cancel()
+		if !stop() {
+			cancel()
+		}
 		return nil, nil, fmt.Errorf("connect-ip: failed to send request: %w", err)
 	}
 	reader := bufio.NewReader(c.conn)

@@ -370,13 +370,14 @@ func (c *httpServerConn) Close() error {
 }
 
 type Listener struct {
-	server     http.Server
-	h3server   *http3.Server
-	listener   net.Listener
-	h3listener *quic.EarlyListener
-	config     *Config
-	addConn    internet.ConnHandler
-	done       *done.Instance
+	server        http.Server
+	h3server      *http3.Server
+	listener      net.Listener
+	h3listener    *quic.EarlyListener
+	quicTransport *quic.Transport
+	config        *Config
+	addConn       internet.ConnHandler
+	done          *done.Instance
 }
 
 func ListenSH(ctx context.Context, address net.Address, port net.Port, streamSettings *internet.MemoryStreamConfig, addConn internet.ConnHandler) (internet.Listener, error) {
@@ -413,10 +414,11 @@ func ListenSH(ctx context.Context, address net.Address, port net.Port, streamSet
 		tr := &quic.Transport{Conn: conn, StatelessResetKey: k}
 		l.h3listener, err = tr.ListenEarly(tlsConfig.GetTLSConfig(), nil)
 		if err != nil {
-			tr.Close()
 			conn.Close()
+			tr.Close()
 			return nil, newError("failed to listen QUIC for XHTTP/3 on ", address, ":", port).Base(err)
 		}
+		l.quicTransport = tr
 		handler.localAddr = l.h3listener.Addr()
 		l.h3server = &http3.Server{
 			Handler: handler,
@@ -492,6 +494,9 @@ func (ln *Listener) Close() error {
 	ln.done.Close()
 	if ln.h3server != nil {
 		return ln.h3server.Close()
+	}
+	if ln.quicTransport != nil {
+		ln.quicTransport.Close()
 	}
 	return ln.listener.Close()
 }

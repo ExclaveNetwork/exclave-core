@@ -24,8 +24,9 @@ import (
 var _ storage.TransientStorageLifecycleReceiver = (*transportConnectionState)(nil)
 
 type connectionContext struct {
-	rawConn net.PacketConn
-	conn    *quic.Conn
+	rawConn   net.PacketConn
+	conn      *quic.Conn
+	transport *quic.Transport
 }
 
 var errConnectionClosed = newError("connection closed")
@@ -87,6 +88,9 @@ func (c *clientConnections) removeInactiveConnections(conns []*connectionContext
 		if err := cc.rawConn.Close(); err != nil {
 			newError("failed to close raw connection").Base(err).WriteToLog()
 		}
+		if err := cc.transport.Close(); err != nil {
+			newError("failed to close raw connection").Base(err).WriteToLog()
+		}
 	}
 }
 
@@ -124,6 +128,7 @@ func (c *clientConnections) Close() error {
 	for _, cc := range conns {
 		_ = cc.conn.CloseWithError(0, "")
 		_ = cc.rawConn.Close()
+		_ = cc.transport.Close()
 	}
 	return nil
 }
@@ -223,14 +228,10 @@ func (c *clientConnections) openConnection(ctx context.Context, dest net.Destina
 		return nil, err
 	}
 
-	context.AfterFunc(conn.Context(), func() {
-		sysConn.Close()
-		tr.Close()
-	})
-
 	cc := &connectionContext{
-		conn:    conn,
-		rawConn: sysConn,
+		conn:      conn,
+		rawConn:   sysConn,
+		transport: tr,
 	}
 
 	c.access.Lock()
