@@ -139,7 +139,7 @@ func (d *Door) Process(ctx context.Context, network net.Network, conn internet.C
 
 	plcy := d.policy()
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.GetIdleByNetwork(dest.Network))
 	defer timer.SetTimeout(0)
 
 	ctx = policy.ContextWithBufferPolicy(ctx, plcy.Buffer)

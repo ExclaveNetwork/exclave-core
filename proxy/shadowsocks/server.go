@@ -161,7 +161,7 @@ func (s *Server) handlerUDPPayload(ctx context.Context, conn internet.Connection
 		defer data.Release()
 
 		conn.Write(data.Bytes())
-	}, sessionPolicy.Timeouts.ConnectionIdle)
+	}, sessionPolicy.Timeouts.GetIdleByNetwork(net.Network_UDP))
 
 	inbound := session.InboundFromContext(ctx)
 	if inbound == nil {
@@ -275,7 +275,7 @@ func (s *Server) handleConnection(ctx context.Context, conn internet.Connection,
 	newError("tunnelling request to ", dest).WriteToLog(session.ExportIDToError(ctx))
 
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.GetIdleByNetwork(net.Network_TCP))
 	defer timer.SetTimeout(0)
 
 	ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)

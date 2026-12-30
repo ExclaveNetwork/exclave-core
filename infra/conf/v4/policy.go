@@ -5,8 +5,11 @@ import (
 )
 
 type Policy struct {
-	Handshake      *uint32 `json:"handshake"`
+	Handshake *uint32 `json:"handshake"`
+	// Deprecated: Use tcpIdle and udpIdle instead.
 	ConnectionIdle *uint32 `json:"connIdle"`
+	TCPIdle        *uint32 `json:"tcpIdle"`
+	UDPIdle        *uint32 `json:"udpIdle"`
 	// Deprecated: No-op. A value of 0 is always used.
 	UplinkOnly *uint32 `json:"uplinkOnly"`
 	// Deprecated: No-op. A value of 0 is always used.
@@ -23,6 +26,12 @@ func (t *Policy) Build() (*policy.Policy, error) {
 	}
 	if t.ConnectionIdle != nil {
 		config.ConnectionIdle = &policy.Second{Value: *t.ConnectionIdle}
+	}
+	if t.TCPIdle != nil {
+		config.TcpIdle = t.TCPIdle
+	}
+	if t.UDPIdle != nil {
+		config.UdpIdle = t.UDPIdle
 	}
 	if t.UplinkOnly != nil {
 		config.UplinkOnly = &policy.Second{Value: *t.UplinkOnly}

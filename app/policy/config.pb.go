@@ -226,9 +226,12 @@ func (x *Config) GetSystem() *SystemPolicy {
 
 // Timeout is a message for timeout settings in various stages, in seconds.
 type Policy_Timeout struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Handshake      *Second                `protobuf:"bytes,1,opt,name=handshake,proto3" json:"handshake,omitempty"`
-	ConnectionIdle *Second                `protobuf:"bytes,2,opt,name=connection_idle,json=connectionIdle,proto3" json:"connection_idle,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Handshake *Second                `protobuf:"bytes,1,opt,name=handshake,proto3" json:"handshake,omitempty"`
+	// Deprecated: Use tcp_idle and udp_idle instead.
+	ConnectionIdle *Second `protobuf:"bytes,2,opt,name=connection_idle,json=connectionIdle,proto3" json:"connection_idle,omitempty"`
+	TcpIdle        *uint32 `protobuf:"varint,5,opt,name=tcp_idle,json=tcpIdle,proto3,oneof" json:"tcp_idle,omitempty"`
+	UdpIdle        *uint32 `protobuf:"varint,6,opt,name=udp_idle,json=udpIdle,proto3,oneof" json:"udp_idle,omitempty"`
 	// Deprecated: No-op. A value of 0 is always used.
 	UplinkOnly *Second `protobuf:"bytes,3,opt,name=uplink_only,json=uplinkOnly,proto3" json:"uplink_only,omitempty"`
 	// Deprecated: No-op. A value of 0 is always used.
@@ -279,6 +282,20 @@ func (x *Policy_Timeout) GetConnectionIdle() *Second {
 		return x.ConnectionIdle
 	}
 	return nil
+}
+
+func (x *Policy_Timeout) GetTcpIdle() uint32 {
+	if x != nil && x.TcpIdle != nil {
+		return *x.TcpIdle
+	}
+	return 0
+}
+
+func (x *Policy_Timeout) GetUdpIdle() uint32 {
+	if x != nil && x.UdpIdle != nil {
+		return *x.UdpIdle
+	}
+	return 0
 }
 
 func (x *Policy_Timeout) GetUplinkOnly() *Second {
@@ -466,17 +483,21 @@ const file_app_policy_config_proto_rawDesc = "" +
 	"\n" +
 	"\x17app/policy/config.proto\x12\x17exclave.core.app.policy\x1a common/protoext/extensions.proto\"\x1e\n" +
 	"\x06Second\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\rR\x05value\"\xde\x04\n" +
+	"\x05value\x18\x01 \x01(\rR\x05value\"\xb8\x05\n" +
 	"\x06Policy\x12A\n" +
 	"\atimeout\x18\x01 \x01(\v2'.exclave.core.app.policy.Policy.TimeoutR\atimeout\x12;\n" +
 	"\x05stats\x18\x02 \x01(\v2%.exclave.core.app.policy.Policy.StatsR\x05stats\x12>\n" +
-	"\x06buffer\x18\x03 \x01(\v2&.exclave.core.app.policy.Policy.BufferR\x06buffer\x1a\x9a\x02\n" +
+	"\x06buffer\x18\x03 \x01(\v2&.exclave.core.app.policy.Policy.BufferR\x06buffer\x1a\xf4\x02\n" +
 	"\aTimeout\x12=\n" +
 	"\thandshake\x18\x01 \x01(\v2\x1f.exclave.core.app.policy.SecondR\thandshake\x12H\n" +
-	"\x0fconnection_idle\x18\x02 \x01(\v2\x1f.exclave.core.app.policy.SecondR\x0econnectionIdle\x12@\n" +
+	"\x0fconnection_idle\x18\x02 \x01(\v2\x1f.exclave.core.app.policy.SecondR\x0econnectionIdle\x12\x1e\n" +
+	"\btcp_idle\x18\x05 \x01(\rH\x00R\atcpIdle\x88\x01\x01\x12\x1e\n" +
+	"\budp_idle\x18\x06 \x01(\rH\x01R\audpIdle\x88\x01\x01\x12@\n" +
 	"\vuplink_only\x18\x03 \x01(\v2\x1f.exclave.core.app.policy.SecondR\n" +
 	"uplinkOnly\x12D\n" +
-	"\rdownlink_only\x18\x04 \x01(\v2\x1f.exclave.core.app.policy.SecondR\fdownlinkOnly\x1aM\n" +
+	"\rdownlink_only\x18\x04 \x01(\v2\x1f.exclave.core.app.policy.SecondR\fdownlinkOnlyB\v\n" +
+	"\t_tcp_idleB\v\n" +
+	"\t_udp_idle\x1aM\n" +
 	"\x05Stats\x12\x1f\n" +
 	"\vuser_uplink\x18\x01 \x01(\bR\n" +
 	"userUplink\x12#\n" +
@@ -551,6 +572,7 @@ func file_app_policy_config_proto_init() {
 	if File_app_policy_config_proto != nil {
 		return
 	}
+	file_app_policy_config_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

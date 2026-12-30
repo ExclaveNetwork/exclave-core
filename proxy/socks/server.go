@@ -175,7 +175,7 @@ func (*Server) handleUDP(c io.Reader) error {
 
 func (s *Server) transport(ctx context.Context, reader io.Reader, writer io.Writer, dest net.Destination, dispatcher routing.Dispatcher) error {
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, s.policy().Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, s.policy().Timeouts.GetIdleByNetwork(net.Network_TCP))
 	defer timer.SetTimeout(0)
 
 	plcy := s.policy()
@@ -235,7 +235,7 @@ func (s *Server) handleUDPPayload(ctx context.Context, conn internet.Connection,
 		}
 
 		conn.Write(udpMessage.Bytes())
-	}, s.policy().Timeouts.ConnectionIdle)
+	}, s.policy().Timeouts.GetIdleByNetwork(net.Network_UDP))
 
 	if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
 		newError("client UDP connection from ", inbound.Source).WriteToLog(session.ExportIDToError(ctx))

@@ -148,7 +148,7 @@ func (o *Outbound) Process(ctx context.Context, link *transport.Link, dialer int
 
 	policy := o.policyManager.ForLevel(o.level)
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.GetIdleByNetwork(destination.Network))
 	defer timer.SetTimeout(0)
 
 	if destination.Network == net.Network_TCP {

@@ -284,7 +284,7 @@ func (i *MultiUserInbound) NewConnection(ctx context.Context, conn net.Conn, met
 
 	policy := i.policyManager.ForLevel(user.Level)
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.GetIdleByNetwork(net.Network_TCP))
 	defer timer.SetTimeout(0)
 
 	link, err := dispatcher.Dispatch(ctx, singbridge.ToDestination(metadata.Destination, net.Network_TCP))
@@ -314,7 +314,7 @@ func (i *MultiUserInbound) NewPacketConnection(ctx context.Context, conn N.Packe
 
 	policy := i.policyManager.ForLevel(user.Level)
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.GetIdleByNetwork(net.Network_UDP))
 	defer timer.SetTimeout(0)
 
 	link, err := dispatcher.Dispatch(ctx, destination)

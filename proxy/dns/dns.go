@@ -194,7 +194,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, d internet.
 
 	ctx, cancel := context.WithCancel(ctx)
 	policy := h.policyManager.ForLevel(h.config.UserLevel)
-	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, policy.Timeouts.GetIdleByNetwork(dest.Network))
 	defer timer.SetTimeout(0)
 
 	request := func() error {

@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/platform"
 	"github.com/exclavenetwork/exclave-core/v5/features"
 )
@@ -13,7 +14,11 @@ import (
 type Timeout struct {
 	// Timeout for handshake phase in a connection.
 	Handshake time.Duration
+	TCPIdle   *time.Duration
+	UDPIdle   *time.Duration
 	// Timeout for connection being idle, i.e., there is no egress or ingress traffic in this connection.
+	//
+	// Deprecated: Use TCPIdle and UDPIdle instead.
 	ConnectionIdle time.Duration
 	// Timeout for an uplink only connection, i.e., the downlink of the connection has been closed.
 	//
@@ -23,6 +28,23 @@ type Timeout struct {
 	//
 	// Deprecated: No-op. A value of 0 is always used.
 	DownlinkOnly time.Duration
+}
+
+func (t Timeout) GetIdleByNetwork(network net.Network) time.Duration {
+	switch network {
+	case net.Network_TCP:
+		if t.TCPIdle != nil {
+			return *t.TCPIdle
+		}
+		return t.ConnectionIdle
+	case net.Network_UDP:
+		if t.UDPIdle != nil {
+			return *t.UDPIdle
+		}
+		return t.ConnectionIdle
+	default:
+		return t.ConnectionIdle
+	}
 }
 
 // Stats contains settings for stats counters.
@@ -117,12 +139,16 @@ func defaultBufferPolicy() Buffer {
 
 // SessionDefault returns the Policy when user is not specified.
 func SessionDefault() Session {
+	tcpIdle := time.Second * 3600
+	udpIdle := time.Second * 300
 	return Session{
 		Timeouts: Timeout{
 			// Align Handshake timeout with nginx client_header_timeout
 			// So that this value will not indicate server identity
 			Handshake:      time.Second * 60,
 			ConnectionIdle: time.Second * 300,
+			TCPIdle:        &tcpIdle,
+			UDPIdle:        &udpIdle,
 			UplinkOnly:     0,
 			DownlinkOnly:   0,
 		},

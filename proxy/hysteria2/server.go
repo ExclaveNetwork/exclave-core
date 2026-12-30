@@ -120,7 +120,7 @@ func (s *Server) handleConnection(ctx context.Context, sessionPolicy policy.Sess
 	clientWriter buf.Writer, dispatcher routing.Dispatcher,
 ) error {
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.GetIdleByNetwork(net.Network_TCP))
 	defer timer.SetTimeout(0)
 	ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 
@@ -158,7 +158,7 @@ func (s *Server) handleUDPPayload(ctx context.Context, clientReader *PacketReade
 		if err := clientWriter.WriteMultiBufferWithMetadata(buf.MultiBuffer{packet.Payload}, packet.Source); err != nil {
 			newError("failed to write response").Base(err).AtWarning().WriteToLog(session.ExportIDToError(ctx))
 		}
-	}, s.policyManager.ForLevel(s.level).Timeouts.ConnectionIdle)
+	}, s.policyManager.ForLevel(s.level).Timeouts.GetIdleByNetwork(net.Network_UDP))
 
 	inbound := session.InboundFromContext(ctx)
 

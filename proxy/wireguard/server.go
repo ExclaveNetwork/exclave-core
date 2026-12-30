@@ -137,7 +137,7 @@ func (s *Server) forwardConnection(dest net.Destination, conn net.Conn) {
 
 	inbound.Source = net.DestinationFromAddr(conn.RemoteAddr())
 	plcy := s.policyManager.ForLevel(s.level)
-	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.GetIdleByNetwork(dest.Network))
 	defer timer.SetTimeout(0)
 
 	ctx = log.ContextWithAccessMessage(ctx, &log.AccessMessage{

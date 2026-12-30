@@ -207,7 +207,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 
 	ctx, cancel := context.WithCancel(ctx)
 	sessionPolicy := c.policyManager.ForLevel(c.config.UserLevel)
-	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.GetIdleByNetwork(destination.Network))
 	defer timer.SetTimeout(0)
 
 	if err := task.Run(ctx, func() error {

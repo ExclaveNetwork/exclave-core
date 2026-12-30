@@ -166,7 +166,7 @@ func (s *Server) handleConnect(ctx context.Context, _ *http.Request, reader *buf
 
 	plcy := s.policy()
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.GetIdleByNetwork(net.Network_TCP))
 	defer timer.SetTimeout(0)
 
 	ctx = policy.ContextWithBufferPolicy(ctx, plcy.Buffer)

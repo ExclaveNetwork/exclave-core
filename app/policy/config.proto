@@ -16,7 +16,10 @@ message Policy {
   // Timeout is a message for timeout settings in various stages, in seconds.
   message Timeout {
     Second handshake = 1;
+    // Deprecated: Use tcp_idle and udp_idle instead.
     Second connection_idle = 2;
+    optional uint32 tcp_idle = 5;
+    optional uint32 udp_idle = 6;
     // Deprecated: No-op. A value of 0 is always used.
     Second uplink_only = 3;
     // Deprecated: No-op. A value of 0 is always used.

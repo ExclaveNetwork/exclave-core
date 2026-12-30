@@ -143,7 +143,7 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 
 	plcy := h.policy()
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, plcy.Timeouts.GetIdleByNetwork(destination.Network))
 	defer timer.SetTimeout(0)
 
 	isPacketAddr := packetaddr.GetDestinationSubsetOf(destination)

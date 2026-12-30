@@ -170,7 +170,7 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	p := c.policyManager.ForLevel(c.conf.Level)
 
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, p.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, p.Timeouts.GetIdleByNetwork(dest.Network))
 	defer timer.SetTimeout(0)
 
 	var requestFunc func() error

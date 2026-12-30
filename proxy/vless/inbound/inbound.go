@@ -370,7 +370,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 			}
 
 			ctx, cancel := context.WithCancel(ctx)
-			timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+			timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.GetIdleByNetwork(net.Network_TCP))
 			defer timer.SetTimeout(0)
 			ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 
@@ -512,7 +512,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 
 	sessionPolicy = h.policyManager.ForLevel(request.User.Level)
 	ctx, cancel := context.WithCancel(ctx)
-	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.ConnectionIdle)
+	timer := signal.CancelAfterInactivity(ctx, cancel, sessionPolicy.Timeouts.GetIdleByNetwork(request.Destination().Network))
 	defer timer.SetTimeout(0)
 	ctx = policy.ContextWithBufferPolicy(ctx, sessionPolicy.Buffer)
 
