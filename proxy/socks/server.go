@@ -88,8 +88,11 @@ func (s *Server) processTCP(ctx context.Context, conn internet.Connection, dispa
 		clientAddress: inbound.Source.Address,
 	}
 
+	stop := context.AfterFunc(ctx, func() { conn.SetReadDeadline(time.Now()) })
+
 	reader := &buf.BufferedReader{Reader: buf.NewReader(conn)}
 	request, err := svrSession.Handshake(reader, conn)
+	stop()
 	if err != nil {
 		if inbound.Source.IsValid() {
 			log.Record(&log.AccessMessage{

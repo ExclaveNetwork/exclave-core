@@ -141,18 +141,23 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 		newError("failed to set deadline for handshake").Base(err).WriteToLog(session.ExportIDToError(ctx))
 	}
 
+	stop := context.AfterFunc(ctx, func() { conn.SetReadDeadline(time.Now()) })
+
 	var udpRequest *protocol.RequestHeader
 	if request.Version == socks4Version {
 		err = ClientHandshake4(request, conn, conn)
 		if err != nil {
+			stop()
 			return newError("failed to establish connection to server").AtWarning().Base(err)
 		}
 	} else {
 		udpRequest, err = ClientHandshake(request, conn, conn)
 		if err != nil {
+			stop()
 			return newError("failed to establish connection to server").AtWarning().Base(err)
 		}
 	}
+	stop()
 
 	if udpRequest != nil {
 		if udpRequest.Address == net.AnyIP || udpRequest.Address == net.AnyIPv6 {

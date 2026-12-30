@@ -96,7 +96,9 @@ Start:
 		newError("failed to set read deadline").Base(err).WriteToLog(session.ExportIDToError(ctx))
 	}
 
+	stop := context.AfterFunc(ctx, func() { conn.SetReadDeadline(time.Now()) })
 	request, err := http.ReadRequest(reader)
+	stop()
 	if err != nil {
 		trace := newError("failed to read http request").Base(err)
 		if errors.Cause(err) != io.EOF && !isTimeout(errors.Cause(err)) {

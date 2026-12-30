@@ -142,6 +142,8 @@ func (s *Server) Process(ctx context.Context, network net.Network, conn internet
 		return newError("unable to set read deadline").Base(err).AtWarning()
 	}
 
+	stop := context.AfterFunc(ctx, func() { conn.SetReadDeadline(time.Now()) })
+
 	first := buf.FromBytes(make([]byte, buf.Size))
 	first.Clear()
 
@@ -190,8 +192,10 @@ func (s *Server) Process(ctx context.Context, network net.Network, conn internet
 	}
 
 	if isfb && shouldFallback {
+		stop()
 		return s.fallback(ctx, sid, err, sessionPolicy, conn, iConn, napfb, first, firstLen, bufferedReader)
 	} else if shouldFallback {
+		stop()
 		return newError("invalid protocol or invalid user")
 	}
 
@@ -203,8 +207,10 @@ func (s *Server) Process(ctx context.Context, network net.Network, conn internet
 			Status: log.AccessRejected,
 			Reason: err,
 		})
+		stop()
 		return newError("failed to create request from: ", conn.RemoteAddr()).Base(err)
 	}
+	stop()
 
 	destination := clientReader.Target
 	if err := conn.SetReadDeadline(time.Time{}); err != nil {

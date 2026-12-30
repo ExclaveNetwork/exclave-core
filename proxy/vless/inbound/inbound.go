@@ -247,9 +247,12 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 		return newError("unable to set read deadline").Base(err).AtWarning()
 	}
 
+	stop := context.AfterFunc(ctx, func() { connection.SetReadDeadline(time.Now()) })
+
 	if h.decryption != nil {
 		decryptionConn, err := h.decryption.Handshake(connection, nil)
 		if err != nil {
+			stop()
 			return newError("ML-KEM-768 handshake failed").Base(err).AtInfo()
 		}
 		connection = decryptionConn
@@ -279,6 +282,7 @@ func (h *Handler) Process(ctx context.Context, network net.Network, connection i
 	} else {
 		userSentID, request, requestAddons, isfb, err = encoding.DecodeRequestHeader(isfb, first, reader, h.validator)
 	}
+	stop()
 
 	if err != nil {
 		if isfb {
