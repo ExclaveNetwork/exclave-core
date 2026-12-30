@@ -430,6 +430,9 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, dest net.Destination, targ
 	var elem *list.Element
 	if cachedH2Conn, found := c.cachedH2Conns[dest]; found {
 		elem = cachedH2Conn.Front()
+		if elem != nil {
+			cachedH2Conn.MoveToBack(elem)
+		}
 	}
 	c.cachedH2Mutex.Unlock()
 
@@ -507,7 +510,7 @@ func (c *Client) setupHTTPTunnel(ctx context.Context, dest net.Destination, targ
 		if _, found := c.cachedH2Conns[dest]; !found {
 			c.cachedH2Conns[dest] = &list.List{}
 		}
-		c.cachedH2Conns[dest].PushFront(clientConn)
+		c.cachedH2Conns[dest].PushBack(clientConn)
 		c.cachedH2Mutex.Unlock()
 		proxyConn, shouldClose, err := connectHTTP2(clientConn)
 		if shouldClose {
