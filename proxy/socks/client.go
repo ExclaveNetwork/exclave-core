@@ -83,6 +83,8 @@ func (c *Client) Process(ctx context.Context, link *transport.Link, dialer inter
 	}
 	defer conn.Close()
 
+	newError("tunneling request to ", destination, " via ", dest.NetAddr()).WriteToLog(session.ExportIDToError(ctx))
+
 	p := c.policyManager.ForLevel(0)
 
 	request := &protocol.RequestHeader{
