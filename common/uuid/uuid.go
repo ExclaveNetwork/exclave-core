@@ -62,6 +62,7 @@ func ParseBytes(b []byte) (UUID, error) {
 	return uuid, nil
 }
 
+// Deprecated: Do not use. There are many bugs but can't be fixed because of backward compatibility.
 // ParseString converts a UUID in string form to object.
 func ParseString(str string) (UUID, error) {
 	var uuid UUID
@@ -91,6 +92,30 @@ func ParseString(str string) (UUID, error) {
 	}
 
 	return uuid, nil
+}
+
+func ParseHexOrHexDashString(str string) (UUID, error) {
+	b := []byte(str)
+	if len(b) == 36 {
+		return ParseHexDashString(str)
+	}
+	if len(b) == 32 {
+		return ParseHexString(str)
+	}
+	var dst UUID
+	return dst, errors.New("invalid UUID: ", str)
+}
+
+func ParseHexString(str string) (UUID, error) {
+	var dst UUID
+	b := []byte(str)
+	if len(b) != 32 {
+		return dst, errors.New("invalid UUID: ", str)
+	}
+	if _, err := hex.Decode(dst[:], b); err != nil {
+		return dst, errors.New("invalid UUID: ", str)
+	}
+	return dst, nil
 }
 
 func ParseHexDashString(str string) (UUID, error) {
